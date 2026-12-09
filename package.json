@@ -1,0 +1,10 @@
+{
+  "name": "cart-boosted",
+  "private": true,
+  "scripts": {
+    "test": "node tests/run-all.js",
+    "test:admin": "node --test prive/tests/admin.test.js",
+    "admin": "python3 prive/build_admin.py"
+  },
+  "devDependencies": { "playwright": "*" }
+}

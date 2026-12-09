@@ -1,0 +1,13 @@
+# Fichiers privés : ne jamais les mettre sur GitHub
+prive/
+node_modules/
+__pycache__/
+published.json
+raffle.json
+auctions.json
+MOT DE PASSE*
+toutes-les-versions/
+a-envoyer-github/
+*.zip
+tests/
+.claude/

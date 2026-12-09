@@ -10,9 +10,9 @@ from aiohttp import web, WSMsgType
 HERE = os.path.dirname(os.path.abspath(__file__))
 ADMIN_PASSWORD = os.environ.get("ADMIN_PASSWORD", "")
 STATIC = {"/": "index.html", "/index.html": "index.html", "/manifest.webmanifest": "manifest.webmanifest",
-          "/sw.js": "sw.js", "/signed.json": "signed.json", "/icon-192.png": "icon-192.png", "/icon-512.png": "icon-512.png"}
+          "/sw.js": "sw.js", "/signed.json": "signed.json", "/cartes-perso.json": "cartes-perso.json", "/icon-192.png": "icon-192.png", "/icon-512.png": "icon-512.png"}
 TYPES = {".html": "text/html; charset=utf-8", ".js": "application/javascript", ".png": "image/png",
-         ".webmanifest": "application/manifest+json"}
+         ".webmanifest": "application/manifest+json", ".json": "application/json"}
 DATA_FILE = os.environ.get("DATA_FILE") or os.path.join(HERE, "published.json")  # éditions signées publiées (sauvegarde au mieux : le disque gratuit de Render est temporaire)
 PUBLISHED = []  # {id, idx, sig, copies, claims: {pid: n}, at}
 try:
@@ -20,6 +20,99 @@ try:
         PUBLISHED = json.load(_f)
 except Exception:
     PUBLISHED = []
+
+
+# ---- Sécurité : limites de débit, verrouillage admin, alertes ----
+HITS = {}        # (ip, groupe) -> [horodatages]
+FAILS = {}       # ip -> [horodatages d'échecs de mot de passe admin]
+IP_PIDS = {}     # ip -> {pid: dernier vu} : détecte les faux comptes en série
+ALERTS = []      # alertes affichées dans l'admin (garde les 200 dernières)
+ALERT_SEEN = {}  # (clé) -> heure : évite le spam d'alertes identiques
+MAX_BODY = 64 * 1024
+LIMITS = {"pull": (10, 60), "claim": (10, 60), "au_create": (10, 60), "bid": (40, 60), "enter": (20, 60), "cheat": (10, 60), "other": (90, 60)}
+
+
+def client_ip(request):
+    """Adresse du visiteur. Derrière Render, la dernière valeur de X-Forwarded-For est ajoutée par Render (non falsifiable)."""
+    xf = request.headers.get("X-Forwarded-For", "")
+    ip = xf.split(",")[-1].strip() if xf else (request.remote or "?")
+    return ip[:64] or "?"
+
+
+def rate_ok(request, group="other"):
+    n, per = LIMITS.get(group, LIMITS["other"])
+    key, now = (client_ip(request), group), time.time()
+    lst = [t for t in HITS.get(key, []) if now - t < per]
+    if len(lst) >= n:
+        HITS[key] = lst
+        add_alert("debit", "Trop de requêtes « %s » depuis une même adresse" % group, ip=client_ip(request), dedupe=600)
+        return False
+    lst.append(now)
+    HITS[key] = lst
+    if len(HITS) > 20000:
+        for k in [k for k, v in HITS.items() if not v or now - v[-1] > 300]:
+            HITS.pop(k, None)
+    return True
+
+
+def too_many():
+    return web.json_response({"error": "slow"}, status=429)
+
+
+def locked(ip):
+    now = time.time()
+    FAILS[ip] = [t for t in FAILS.get(ip, []) if now - t < 600]
+    return len(FAILS[ip]) >= 5
+
+
+def admin_ok(pw, request_or_ip):
+    """Vérifie le mot de passe admin, avec verrouillage de 10 minutes après 5 échecs."""
+    ip = request_or_ip if isinstance(request_or_ip, str) else client_ip(request_or_ip)
+    if locked(ip):
+        return False
+    ok = bool(ADMIN_PASSWORD) and hmac.compare_digest(str(pw or "").encode(), ADMIN_PASSWORD.encode())
+    if not ok:
+        FAILS.setdefault(ip, []).append(time.time())
+        add_alert("admin", "Mauvais mot de passe admin" + (" : adresse verrouillée 10 min" if locked(ip) else ""), ip=ip, dedupe=60)
+    return ok
+
+
+def clean_text(v, n=24, default=""):
+    """Texte sûr pour l'affichage : lettres, chiffres, espaces et ponctuation simple (pas de HTML)."""
+    t = re.sub(r"[^\w \-_.!?'’éèêëàâäîïôöùûüçÉÈÀÇ]", "", str(v or ""), flags=re.UNICODE).strip()[:n]
+    return t or default
+
+
+def add_alert(kind, detail, pid="", name="", ip="", dedupe=3600):
+    key = (kind, pid or ip, detail)
+    now = time.time()
+    if now - ALERT_SEEN.get(key, 0) < dedupe:
+        return
+    ALERT_SEEN[key] = now
+    if len(ALERT_SEEN) > 5000:
+        for k in [k for k, t in ALERT_SEEN.items() if now - t > 3600]:
+            ALERT_SEEN.pop(k, None)
+    a = {"kind": kind, "detail": str(detail)[:200], "pid": (pid or "")[:40], "name": clean_text(name, 24), "ip": (ip or "")[:3] + "…" if ip else "", "at": int(now)}
+    ALERTS.append(a)
+    del ALERTS[:-200]
+    try:
+        asyncio.get_event_loop().create_task(broadcast({"t": "alert", "a": a}))
+    except RuntimeError:
+        pass
+
+
+def note_pid(request, pid):
+    """Repère une même adresse qui crée beaucoup de joueurs différents (faux comptes pour piller les cartes signées)."""
+    ip, now = client_ip(request), time.time()
+    d = IP_PIDS.setdefault(ip, {})
+    d[pid] = now
+    for k in [k for k, t in d.items() if now - t > 3600]:
+        d.pop(k, None)
+    if len(d) >= 6:
+        add_alert("multi", "%d joueurs différents depuis une même adresse en 1 h" % len(d), pid=pid, ip=ip, dedupe=1800)
+    if len(IP_PIDS) > 5000:
+        for k in [k for k, v in IP_PIDS.items() if not v]:
+            IP_PIDS.pop(k, None)
 
 
 def save_published():
@@ -118,16 +211,21 @@ async def raffle_stop(app):
 
 
 def _pid(v):
-    return re.sub(r"[^A-Za-z0-9_-]", "", str(v or ""))[:40]
+    p = re.sub(r"[^A-Za-z0-9_-]", "", str(v or ""))[:40]
+    return p if len(p) >= 2 else ""
 
 
 async def api_raffle_enter(request):
+    if not rate_ok(request, "enter"):
+        return too_many()
     try:
         data = await request.json()
     except Exception:
         return web.json_response({"error": "json"}, status=400)
     rf_check_due()
     pid, day, tickets = _pid(data.get("pid")), str(data.get("day") or ""), data.get("tickets")
+    if pid:
+        note_pid(request, pid)
     cur = rf_current_day()
     if not pid or not isinstance(tickets, int) or isinstance(tickets, bool) or not (1 <= tickets <= 500):
         return web.json_response({"error": "invalid", "day": cur}, status=400)
@@ -135,12 +233,14 @@ async def api_raffle_enter(request):
         return web.json_response({"error": "day", "day": cur}, status=400)
     if day in RAFFLE["results"]:
         return web.json_response({"error": "drawn", "day": cur}, status=409)
-    name = re.sub(r"[<>&\"']", "", str(data.get("name") or "Joueur"))[:24] or "Joueur"
+    name = clean_text(data.get("name"), 24, "Joueur")
     e = RAFFLE["entries"].setdefault(day, {})
     if pid not in e and len(e) >= 5000:
         return web.json_response({"error": "full"}, status=400)
     old = e.get(pid, {}).get("tickets", 0)
     e[pid] = {"name": name, "tickets": max(old, tickets)}
+    if tickets >= 400:
+        add_alert("tickets", "%d tickets de tombola d'un coup" % tickets, pid=pid, name=name)
     save_raffle()
     return web.json_response({"ok": True, "tickets": e[pid]["tickets"], "day": day})
 
@@ -181,7 +281,7 @@ async def api_raffle_draw(request):
         data = await request.json()
     except Exception:
         data = {}
-    ok = bool(ADMIN_PASSWORD) and hmac.compare_digest(str(data.get("pw", "")).encode(), ADMIN_PASSWORD.encode())
+    ok = admin_ok(data.get("pw", ""), request)
     if not ok:
         await asyncio.sleep(1)
         return web.json_response({"error": "denied"}, status=403)
@@ -267,6 +367,8 @@ def au_view(a, pid=""):
 
 
 async def api_au_create(request):
+    if not rate_ok(request, "au_create"):
+        return too_many()
     try:
         d = await request.json()
     except Exception:
@@ -274,17 +376,20 @@ async def api_au_create(request):
     au_settle()
     pid = _pid(d.get("pid")); card = d.get("card") or {}
     idx, start, secs = card.get("idx"), d.get("start"), d.get("secs")
-    sig = str(card.get("sig") or "")[:16]
+    sig = clean_text(card.get("sig"), 16)
     ok = pid and isinstance(idx, int) and not isinstance(idx, bool) and 0 <= idx < 5000 and isinstance(start, int) and not isinstance(start, bool) and 10 <= start <= 1000000 and isinstance(secs, int) and AUCTION_MIN_SECONDS <= secs <= AUCTION_MAX_SECONDS
     if not ok:
         return web.json_response({"error": "invalid"}, status=400)
+    note_pid(request, pid)
+    if sum(1 for a in AU["auctions"] if a["status"] == "open") >= 500:
+        return web.json_response({"error": "full"}, status=409)
     if sum(1 for a in AU["auctions"] if a["status"] == "open" and a["seller_pid"] == pid) >= AUCTION_MAX_ACTIVE:
         return web.json_response({"error": "toomany"}, status=409)
     AU["seq"] += 1
-    name = re.sub(r"[<>&\"']", "", str(d.get("name") or "Joueur"))[:24] or "Joueur"
+    name = clean_text(d.get("name"), 24, "Joueur")
     c = {"idx": idx}
     if len(sig) >= 2:
-        c["sig"] = sig; c["ed"] = str(card.get("ed") or "")[:12]
+        c["sig"] = sig; c["ed"] = clean_text(card.get("ed"), 12)
     a = {"id": "a%d" % AU["seq"], "seller_pid": pid, "seller": name, "card": c, "start": start, "current": start, "bids": 0, "bidder_pid": "", "bidder": "", "ends": time.time() + secs, "status": "open"}
     AU["auctions"].append(a)
     save_auctions()
@@ -300,6 +405,8 @@ async def api_auctions(request):
 
 
 async def api_au_bid(request):
+    if not rate_ok(request, "bid"):
+        return too_many()
     try:
         d = await request.json()
     except Exception:
@@ -318,7 +425,7 @@ async def api_au_bid(request):
     if a["bids"] > 0:
         old = au_pend(a["bidder_pid"]); old["berries"] += a["current"]; old["notes"].append("Tu as été dépassé(e) : %d Berrys remboursés" % a["current"])
     a["current"], a["bids"], a["bidder_pid"] = amount, a["bids"] + 1, pid
-    a["bidder"] = re.sub(r"[<>&\"']", "", str(d.get("name") or "Joueur"))[:24] or "Joueur"
+    a["bidder"] = clean_text(d.get("name"), 24, "Joueur")
     if a["ends"] - time.time() < AUCTION_SNIPE:
         a["ends"] = time.time() + AUCTION_SNIPE
     save_auctions()
@@ -367,7 +474,7 @@ def clean(data, ws_id):
     sc = data.get("score")
     return {
         "id": ws_id,
-        "name": str(data.get("name") or "?")[:24],
+        "name": clean_text(data.get("name"), 24, "?"),
         "page": str(data.get("page") or "")[:20],
         "berries": str(data.get("berries"))[:12],
         "cards": int(data.get("cards") or 0) if str(data.get("cards") or 0).lstrip("-").isdigit() else 0,
@@ -398,10 +505,16 @@ async def ws_handler(request):
     await ws.prepare(request)
     pid = None
     is_admin = False
+    ip = client_ip(request)
+    last_msg = 0.0
     try:
         async for msg in ws:
             if msg.type != WSMsgType.TEXT:
                 continue
+            nowm = time.time()
+            if nowm - last_msg < 0.3:  # trop de messages à la suite : on ignore
+                continue
+            last_msg = nowm
             try:
                 data = json.loads(msg.data)
             except ValueError:
@@ -410,18 +523,26 @@ async def ws_handler(request):
                 continue
             t = data.get("t")
             if t == "admin":
-                ok = bool(ADMIN_PASSWORD) and hmac.compare_digest(str(data.get("pw", "")).encode(), ADMIN_PASSWORD.encode())
+                if locked(ip):
+                    await ws.send_str(json.dumps({"t": "denied", "locked": True}))
+                    continue
+                ok = admin_ok(data.get("pw", ""), ip)
                 if ok:
                     is_admin = True
                     ADMINS.add(ws)
                     await ws.send_str(json.dumps({"t": "players", "list": list(PLAYERS.values())}))
+                    await ws.send_str(json.dumps({"t": "alerts", "list": ALERTS[-100:]}))
                 else:
                     await asyncio.sleep(1)  # freine les essais de mot de passe
                     await ws.send_str(json.dumps({"t": "denied"}))
             elif t == "state" and data.get("share") is True:  # uniquement avec l'accord du joueur
-                pid = str(data.get("id") or "")[:40]
-                if not pid:
+                new_pid = _pid(data.get("id"))
+                if not new_pid or (pid and new_pid != pid):  # une connexion = un seul joueur
                     continue
+                if new_pid not in PLAYERS and len(PLAYERS) >= 1000:
+                    continue
+                pid = new_pid
+                note_pid(request, pid)
                 PLAYERS[pid] = clean(data, pid)
                 await broadcast({"t": "player", "p": PLAYERS[pid]})
     finally:
@@ -454,11 +575,11 @@ async def api_publish(request):
         data = await request.json()
     except Exception:
         return web.json_response({"error": "json"}, status=400)
-    ok = bool(ADMIN_PASSWORD) and hmac.compare_digest(str(data.get("pw", "")).encode(), ADMIN_PASSWORD.encode())
+    ok = admin_ok(data.get("pw", ""), request)
     if not ok:
         await asyncio.sleep(1)
         return web.json_response({"error": "denied"}, status=403)
-    idx, sig, copies = data.get("idx"), str(data.get("sig") or "").strip(), data.get("copies")
+    idx, sig, copies = data.get("idx"), clean_text(data.get("sig"), 16), data.get("copies")
     if not (isinstance(idx, int) and 0 <= idx < 5000 and 2 <= len(sig) <= 16 and isinstance(copies, int) and 1 <= copies <= 500):
         return web.json_response({"error": "invalid"}, status=400)
     if len(PUBLISHED) >= 200:
@@ -474,11 +595,15 @@ async def api_published(request):
 
 
 async def api_claim(request):
+    if not rate_ok(request, "claim"):
+        return too_many()
     try:
         data = await request.json()
     except Exception:
         return web.json_response({"error": "json"}, status=400)
-    pid = str(data.get("pid") or "")[:40]
+    pid = _pid(data.get("pid"))
+    if pid:
+        note_pid(request, pid)
     p = next((x for x in PUBLISHED if x["id"] == data.get("id")), None)
     if not pid or not p:
         return web.json_response({"error": "unknown"}, status=404)
@@ -493,14 +618,16 @@ async def api_claim(request):
 
 async def api_pull(request):
     """Tirage au sort d'une édition signée pour un joueur qui ouvre un paquet (une seule fois par édition et par joueur)."""
+    if not rate_ok(request, "pull"):
+        return too_many()
     try:
         data = await request.json()
     except Exception:
         return web.json_response({"error": "json"}, status=400)
-    pid = str(data.get("pid") or "")[:40]
+    pid = _pid(data.get("pid"))
     if not pid:
         return web.json_response({"error": "pid"}, status=400)
-    import random
+    note_pid(request, pid)
     ok = [p for p in PUBLISHED if len(p["claims"]) < p["copies"] and pid not in p["claims"]]
     if not ok:
         return web.json_response({"ok": False, "none": True})
@@ -508,6 +635,23 @@ async def api_pull(request):
     p["claims"][pid] = len(p["claims"]) + 1
     save_published()
     return web.json_response({"ok": True, "idx": p["idx"], "sig": p["sig"], "n": p["claims"][pid], "copies": p["copies"]})
+
+
+async def api_cheat(request):
+    """Le jeu signale une sauvegarde suspecte (modifiée à la main, valeurs impossibles). Sert seulement à prévenir l'admin."""
+    if not rate_ok(request, "cheat"):
+        return too_many()
+    try:
+        data = await request.json()
+    except Exception:
+        return web.json_response({"error": "json"}, status=400)
+    pid = _pid(data.get("pid"))
+    reasons = data.get("reasons")
+    if not pid or not isinstance(reasons, list):
+        return web.json_response({"error": "invalid"}, status=400)
+    for r in reasons[:5]:
+        add_alert("triche", clean_text(r, 90), pid=pid, name=data.get("name"), ip=client_ip(request), dedupe=21600)
+    return web.json_response({"ok": True})
 
 
 async def images_file(request):
@@ -525,14 +669,35 @@ async def health(request):
     return web.json_response({"live": True, "players": len(PLAYERS), "published": len(PUBLISHED)}, headers={"Cache-Control": "no-store"})
 
 
+CSP = ("default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; "
+       "img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self' ws: wss:; worker-src 'self'; manifest-src 'self'; "
+       "object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'")
+
+
+@web.middleware
+async def secure_headers(request, handler):
+    try:
+        resp = await handler(request)
+    except web.HTTPException as e:
+        resp = e
+    h = resp.headers
+    h.setdefault("X-Content-Type-Options", "nosniff")
+    h.setdefault("X-Frame-Options", "DENY")
+    h.setdefault("Referrer-Policy", "no-referrer")
+    h.setdefault("Permissions-Policy", "camera=(), microphone=(), geolocation=(), payment=()")
+    h.setdefault("Content-Security-Policy", CSP)
+    return resp
+
+
 def make_app():
-    app = web.Application()
+    app = web.Application(middlewares=[secure_headers], client_max_size=MAX_BODY)
     app.router.add_get("/ws", ws_handler)
     app.router.add_get("/healthz", health)
     app.router.add_post("/api/publish", api_publish)
     app.router.add_get("/api/published", api_published)
     app.router.add_post("/api/claim", api_claim)
     app.router.add_post("/api/pull", api_pull)
+    app.router.add_post("/api/cheat", api_cheat)
     app.router.add_post("/api/raffle/enter", api_raffle_enter)
     app.router.add_get("/api/raffle", api_raffle)
     app.router.add_post("/api/raffle/claim", api_raffle_claim)
