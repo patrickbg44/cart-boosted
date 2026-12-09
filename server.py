@@ -9,7 +9,7 @@ from aiohttp import web, WSMsgType
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ADMIN_PASSWORD = os.environ.get("ADMIN_PASSWORD", "")
-STATIC = {"/": "index.html", "/index.html": "index.html", "/manifest.webmanifest": "manifest.webmanifest",
+STATIC = {"/": "Cart-Boosted.html", "/index.html": "Cart-Boosted.html", "/Cart-Boosted.html": "Cart-Boosted.html", "/manifest.webmanifest": "manifest.webmanifest",
           "/sw.js": "sw.js", "/signed.json": "signed.json", "/cartes-perso.json": "cartes-perso.json", "/icon-192.png": "icon-192.png", "/icon-512.png": "icon-512.png"}
 TYPES = {".html": "text/html; charset=utf-8", ".js": "application/javascript", ".png": "image/png",
          ".webmanifest": "application/manifest+json", ".json": "application/json"}
@@ -561,7 +561,7 @@ async def static(request):
     if not os.path.isfile(path):
         return web.Response(status=404, text="404")
     headers = {"Content-Type": TYPES.get(os.path.splitext(name)[1], "application/octet-stream")}
-    if name in ("sw.js", "index.html"):
+    if name in ("sw.js", "Cart-Boosted.html"):
         headers["Cache-Control"] = "no-cache"
     return web.FileResponse(path, headers=headers)
 

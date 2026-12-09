@@ -2,7 +2,7 @@
   "name": "Cart Boosted",
   "short_name": "Cart Boosted",
   "description": "Jeu de cartes à collectionner : boosters, monstres, arène virtuelle.",
-  "start_url": "./index.html",
+  "start_url": "./Cart-Boosted.html",
   "scope": "./",
   "display": "standalone",
   "orientation": "any",
