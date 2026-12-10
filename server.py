@@ -10,7 +10,7 @@ from aiohttp import web, WSMsgType
 import accounts, duel, store
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-ADMIN_PASSWORD = os.environ.get("ADMIN_PASSWORD", "")
+ADMIN_PASSWORD = os.environ.get("ADMIN_PASSWORD", "").strip()
 STATIC = {"/": "Cart-Boosted.html", "/index.html": "Cart-Boosted.html", "/Cart-Boosted.html": "Cart-Boosted.html", "/manifest.webmanifest": "manifest.webmanifest",
           "/sw.js": "sw.js", "/three.min.js": "three.min.js", "/signed.json": "signed.json", "/cartes-perso.json": "cartes-perso.json", "/icon-192.png": "icon-192.png", "/icon-512.png": "icon-512.png"}
 TYPES = {".html": "text/html; charset=utf-8", ".js": "application/javascript", ".png": "image/png",
@@ -81,11 +81,22 @@ def admin_ok(pw, request_or_ip):
     ip = request_or_ip if isinstance(request_or_ip, str) else client_ip(request_or_ip)
     if locked(ip):
         return False
-    ok = bool(ADMIN_PASSWORD) and hmac.compare_digest(str(pw or "").encode(), ADMIN_PASSWORD.encode())
+    ok = bool(ADMIN_PASSWORD) and hmac.compare_digest(str(pw or "").strip().encode(), ADMIN_PASSWORD.encode())
     if not ok:
         FAILS.setdefault(ip, []).append(time.time())
         add_alert("admin", "Mauvais mot de passe admin" + (" : adresse verrouillée 10 min" if locked(ip) else ""), ip=ip, dedupe=60)
     return ok
+
+
+async def denied(request):
+    """Refus expliqué : pas de mot de passe réglé, adresse bloquée, ou mot de passe faux."""
+    await asyncio.sleep(1)
+    ip = client_ip(request)
+    if not ADMIN_PASSWORD:
+        return web.json_response({"error": "unset"}, status=403)
+    if locked(ip):
+        return web.json_response({"error": "locked", "wait": max(1, int((600 - (time.time() - FAILS[ip][-5])) // 60) + 1)}, status=403)
+    return web.json_response({"error": "denied", "left": 5 - len(FAILS.get(ip, []))}, status=403)
 
 
 def clean_text(v, n=24, default=""):
@@ -158,8 +169,7 @@ async def api_season_set(request):
     if data is None:
         return web.json_response({"error": "json"}, status=400)
     if not admin_ok(data.get("pw", ""), request):
-        await asyncio.sleep(1)
-        return web.json_response({"error": "denied"}, status=403)
+        return await denied(request)
     s = data.get("season")
     if s is not None:
         if not isinstance(s, dict) or not clean_label(s.get("n"), 40):
@@ -335,8 +345,7 @@ async def api_raffle_draw(request):
     data = await body(request) or {}
     ok = admin_ok(data.get("pw", ""), request)
     if not ok:
-        await asyncio.sleep(1)
-        return web.json_response({"error": "denied"}, status=403)
+        return await denied(request)
     day = rf_current_day()
     if day in RAFFLE["results"]:
         return web.json_response({"error": "drawn"}, status=409)
@@ -645,8 +654,7 @@ async def api_publish(request):
         return web.json_response({"error": "json"}, status=400)
     ok = admin_ok(data.get("pw", ""), request)
     if not ok:
-        await asyncio.sleep(1)
-        return web.json_response({"error": "denied"}, status=403)
+        return await denied(request)
     idx, sig, copies = data.get("idx"), clean_text(data.get("sig"), 16), data.get("copies")
     if not (isinstance(idx, int) and 0 <= idx < 5000 and 2 <= len(sig) <= 16 and isinstance(copies, int) and 1 <= copies <= 500):
         return web.json_response({"error": "invalid"}, status=400)
