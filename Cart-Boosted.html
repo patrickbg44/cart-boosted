@@ -110,10 +110,6 @@ html[dir=rtl] #terms ol{padding-left:0;padding-right:22px}
 #seasonFx .sx-cards>div:nth-child(1){--r:-8deg}#seasonFx .sx-cards>div:nth-child(2){--r:0deg;position:relative;z-index:2;margin-bottom:26px}#seasonFx .sx-cards>div:nth-child(3){--r:8deg}
 #seasonFx .sx-cards>div{transform:rotate(var(--r))}@keyframes sxCard{from{opacity:0;transform:translateY(60vh) rotateY(180deg) rotate(30deg)}}
 #seasonFx .sx-flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;animation:sxFlash 1s ease-out both}@keyframes sxFlash{0%{opacity:0}6%{opacity:.85}14%{opacity:.1}22%{opacity:.55}100%{opacity:0}}
-#seasonFx .sx-roll{position:absolute;left:0;right:0;top:max(54px,8vh);bottom:max(54px,8vh);overflow:hidden;opacity:0;animation:sxShow 20s linear both;pointer-events:none;-webkit-mask:linear-gradient(transparent,#000 18%,#000 82%,transparent);mask:linear-gradient(transparent,#000 18%,#000 82%,transparent)}
-#seasonFx .sx-roll>div{position:absolute;left:0;right:0;top:100%;animation:sxRoll 20s linear both;animation-delay:inherit}
-#seasonFx .sx-roll p{margin:0 0 18px;font-size:clamp(16px,3vw,26px);letter-spacing:.12em;text-shadow:0 2px 8px #000,0 0 12px var(--sc)}
-@keyframes sxShow{0%,100%{opacity:0}2%,96%{opacity:1}}@keyframes sxRoll{from{top:100%;transform:translateY(0)}to{top:0;transform:translateY(-100%)}}
 #seasonFx .sx-end{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:60px 20px;opacity:0;visibility:hidden;animation:sxEnd 1.4s ease forwards}@keyframes sxEnd{from{opacity:0;visibility:visible;transform:scale(.9)}to{opacity:1;visibility:visible}}
 #seasonFx .sx-go{font:900 clamp(18px,3vw,26px) Georgia,serif;padding:15px 34px;border-radius:40px;background:linear-gradient(#ffe29a,#e8a92a);color:#2a1600;border:2px solid #fff8;box-shadow:0 0 30px var(--sc),0 8px 20px #000a}
 #seasonFx .sx-skip,#seasonFx .sx-snd{position:absolute;top:10px;z-index:6;background:#0008;color:#fff;border:1px solid #fff5;padding:8px 14px}#seasonFx .sx-skip{right:14px}#seasonFx .sx-snd{left:14px}
@@ -1507,10 +1503,9 @@ function sxMute(){state.mute=state.mute===true?false:true;save();const b=$("sxSn
 function sxStars(n){const best=cards.filter(c=>c.rarity==="Legendair");return[0,1,2].map(i=>best[(n*3+i+best.length*100)%best.length])}
 function showSeasonIntro(auto,recap){
  const s=seasonOn(),sk=SKINS[s.skin],fx=$("seasonFx");if(!fx)return;closeSeasonIntro();
- const pseudo=escapeHTML(state.nickname||"pirate"),name=s.n.replace("Saison ","");
- const credits=["— GÉNÉRIQUE —",`Saison ${s.number} · ${name}`,"Un jeu de cartes de pirates","","AVEC",pseudo,"et tous les capitaines du Grand Line","","BÊTES",Object.keys(SKINS).map(k=>SKINS[k].e+" "+SKINS[k].n).join("<br>"),"","ÉVÉNEMENTS","Un nouveau chaque jour","Festival des pirates le 1er et le 15","","DIRECTION","Cart Boosted","","Merci d'avoir joué !",`${s.e} À bientôt pour la saison ${s.number+1} ${SEASONS[(s.idx+1)%12].e}`];
+ const name=s.n.replace("Saison ","");
  let particles="";for(let i=0;i<22;i++)particles+=`<span class="sx-p" style="left:${rnd(0,100)}%;font-size:${randi(12,28)}px;animation-duration:${rnd(7,14)}s;animation-delay:${rnd(0,9)}s">${s.e}</span>`;
- const t0=recap?4:0,len=t0+41;
+ const t0=recap?4:0,len=t0+21;
  const scene=(at,dur,html,extra)=>`<div class="sx-scene${extra||""}" style="animation-delay:${at}s;animation-duration:${dur}s">${html}</div>`;
  const recapHTML=recap?scene(0,4,`<div class="sx-small">FIN DE LA SAISON ${s.number-1}</div><div class="sx-big" style="font-size:30px">${recap.battles} combats • ${recap.wins} victoires • ${recap.cards} cartes</div><div class="sx-small">gagnés pendant cette saison</div>`," sx-recap"):"";
  fx.style.setProperty("--sc",s.c);
@@ -1521,8 +1516,7 @@ function showSeasonIntro(auto,recap){
  ${scene(t0+7,5,`<div class="sx-emoji">${s.e}</div><div class="sx-big">${name.toUpperCase()}</div><div class="sx-small">${s.t}</div>`)}
  ${scene(t0+12,5,`<div class="sx-small">LES STARS DE LA SAISON</div><div class="sx-cards" style="animation-delay:${t0+12}s">${sxStars(s.number).map((c,i)=>`<div style="animation-delay:${t0+12.2+i*.35}s">${cardHTML(c,true)}</div>`).join("")}</div>`)}
  ${scene(t0+17,4,`<div class="sx-small">BONUS DE SAISON</div><div class="sx-emoji">${sk.e}</div><div class="sx-mid">+10 % de Berrys</div><div class="sx-mid">${sk.e} ${sk.n} : −20 % en boutique</div>`)}
- <div class="sx-roll" style="animation-delay:${t0+21}s"><div>${credits.map(l=>`<p>${l}</p>`).join("")}</div></div>
- <div class="sx-end" style="animation-delay:${len}s"><div class="sx-emoji">${s.e}</div><div class="sx-big">${name.toUpperCase()}</div><button class="sx-go" onclick="closeSeasonIntro()">⚓ Lever l'ancre !</button></div>
+ <div class="sx-end" style="animation-delay:${len}s"><div class="sx-emoji">${s.e}</div><button class="sx-go" onclick="closeSeasonIntro()">⚓ Lever l'ancre !</button></div>
  <div class="sx-band a"></div><div class="sx-band z"></div><div class="sx-bar" style="animation-duration:${len}s"></div>
  <button class="sx-snd" id="sxSnd" onclick="sxMute()">${state.mute===true?"🔇":"🔊"}</button>
  <button class="sx-skip" onclick="closeSeasonIntro()">Passer ▶</button>`;
