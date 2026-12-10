@@ -231,6 +231,9 @@ html[dir=rtl] #terms ol{padding-left:0;padding-right:22px}
 #killcam .kf{position:absolute;inset:0;background:radial-gradient(circle,#fff 0,#ffd86b66 30%,transparent 65%);animation:kfl 1s ease-out both}
 @keyframes ktp{0%{transform:scale(2.5);opacity:0}15%{transform:scale(1);opacity:1}100%{transform:scale(1.15)}}@keyframes kfl{from{opacity:.95}to{opacity:0}}@keyframes kblink{to{opacity:.2}}
 #arena.kc #arenaCanvas{animation:kcz 2.7s ease-out both}@keyframes kcz{from{transform:scale(1)}to{transform:scale(1.22);filter:contrast(1.25) saturate(1.4)}}
+.mis{display:flex;gap:12px;align-items:center;padding:10px 0;border-top:1px solid #ffffff14}.mis-e{font-size:28px}.mis-bar{height:8px;border-radius:8px;background:#ffffff1c;margin:6px 0 2px;overflow:hidden}.mis-bar i{display:block;height:100%;background:#6dffa3}.mis-ok{color:#6dffa3;font-weight:800}
+#coach{position:absolute;left:50%;top:92px;transform:translateX(-50%);width:min(520px,92vw);background:#0b1630f2;border:2px solid #6dffa3;border-radius:14px;padding:12px 16px;z-index:30;text-align:center}#coach p{margin:0 0 8px;font-weight:700;line-height:1.4}#coach button{padding:6px 12px;font-size:13px}#coach.hidden{display:none}
+@media(max-width:600px){#arenaScore{top:66px}#coach{top:152px}}
 </style>
 </head>
 <body>
@@ -253,6 +256,8 @@ html[dir=rtl] #terms ol{padding-left:0;padding-right:22px}
 <div id="friendsList" class="muted">Aucun ami pour le moment.</div>
 </div>
 <div class="panel" id="eventBanner" style="margin-top:16px"></div>
+<div id="tutoBox" class="panel hidden" style="margin-top:16px;border-color:#6dffa3"><h2 style="margin-top:0">🎓 Ton premier combat guidé</h2><p class="muted">Apprends à jouer en une partie, avec un adversaire facile.</p><button onclick="startTutorial()">▶ Commencer</button></div>
+<div id="misBox" class="panel" style="margin-top:16px"></div>
 <div class="stats"><div class="stat"><small>Cartes possédées</small><strong id="statCards">0</strong></div><div class="stat"><small>Combats gagnés</small><strong id="statWins">0</strong></div><div class="stat"><small>Combats joués</small><strong id="statBattles">0</strong></div><div class="stat"><small>Événement du jour</small><strong id="statEvent">Aucun</strong></div></div>
 <div class="panel"><h2>📜 Comment jouer ?</h2><p class="muted">1. Achète un booster dans la boutique. 2. Ouvre-le pour obtenir 5 cartes aléatoires. 3. Dans Combats, compose ton deck de 7 cartes. 4. Lance un combat : tu es transporté à la table de jeu, et chaque tour tu choisis une carte. Le premier à 4 manches gagne et remporte des Berrys !</p></div>
 <h2>✨ Quelques cartes à découvrir</h2><div class="grid" id="featured"></div>
@@ -268,6 +273,7 @@ html[dir=rtl] #terms ol{padding-left:0;padding-right:22px}
 </section>
 <section id="collection" class="page"><h1>🃏 Ma collection</h1><p class="muted">Tes cartes sont sauvegardées automatiquement sur cet appareil.</p><div class="actions"><input id="searchCards" type="search" placeholder="🔍 Rechercher une carte (nom, rareté…)" oninput="collReset()" autocomplete="off" style="max-width:300px"><select id="filterRarity" onchange="collReset()" style="max-width:220px"><option value="all">Toutes les raretés</option><option>Rare</option><option>Super Rare</option><option>Epic</option><option>Legendair</option></select><select id="sortCards" onchange="collReset()" style="max-width:220px"><option value="power">Trier : puissance</option><option value="name">Trier : nom</option><option value="rarity">Trier : rareté</option></select><button class="secondary" onclick="sellDuplicates()">💰 Vendre les doublons</button><button class="secondary" onclick="sellRarity()">💰 Vendre toutes les Rares</button><button class="secondary" style="border-color:#ff6b6b" onclick="sellAll()">💰 Tout vendre (sauf mon deck)</button></div><p class="muted" id="sellInfo" style="margin-top:10px"></p><div class="grid" id="collectionGrid"></div><div id="collMoreBox" style="margin:16px 0;text-align:center"></div></section>
 <section id="battle" class="page"><h1>⚔️ Arène de combat</h1><p class="muted">Compose ton deck de 7 cartes, puis rejoins la table de jeu. Manche après manche, tu joues une carte : la plus forte (puissance + un peu de chance) l'emporte. Le premier à 4 manches gagne. Victoire : 10 Berrys.</p>
+<div class="actions" style="justify-content:center;margin-bottom:10px"><button class="secondary" onclick="startTutorial()">🎓 Combat guidé</button></div>
 <div class="panel"><div id="playHero"><div class="phc l"><b>⚔️</b><i>🏴‍☠️</i></div><button id="playBig" onclick="playNow()">▶ JOUER</button><div class="phc r"><b>🔥</b><i>👑</i></div></div>
 <div class="actions" style="justify-content:space-between;align-items:center"><div><h3>🂡 Mon deck de combat <span id="deckCount" class="muted">0/7</span></h3><p class="muted" style="margin:0">Clique sur des cartes ci-dessous pour les ajouter ou les retirer.</p></div><div class="actions"><button class="secondary" onclick="autoDeck()">✨ Deck automatique</button><button class="secondary" onclick="clearDeck()">Vider</button></div></div>
 <div class="deck-slots" id="deckSlots"></div><div class="actions" id="modeBox" style="margin-top:8px"></div>
@@ -346,7 +352,7 @@ html[dir=rtl] #terms ol{padding-left:0;padding-right:22px}
     <div id="arenaHint"></div>
     <div id="potionBar"></div>
   </div>
-  <div id="arenaResult" class="hidden"></div>
+  <div id="arenaResult" class="hidden"></div><div id="coach" class="hidden"><p id="coachTxt"></p><button class="secondary" onclick="coachSkip()">Passer le guide</button></div>
   <div id="friendTurn" class="hidden"></div>
 </div>
 
@@ -442,8 +448,8 @@ function defaultPassTiers(){
  }
  return t;
 }
-function updateUI(){adminStatusRender();$("berryCount").textContent=state.inf?"∞":state.berries;{const b=$("adBadge");if(b)b.classList.toggle("hidden",!state.admin)}$("statCards").textContent=state.owned.length;$("statWins").textContent=state.wins;$("statBattles").textContent=state.battles;$("statEvent").textContent=eventOn().n;renderDeckBuilder()}
-let curPage="home";function showPage(id){curPage=id;document.querySelectorAll(".page").forEach(p=>p.classList.toggle("active",p.id===id));document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("active",b.dataset.page===id));if(id==="collection"){collLimit=60;renderCollection()}if(id==="battle"){deckLimit=60;renderDeckBuilder()}if(id==="shop"){renderShop();renderDaily();raffleRefresh()}if(id==="auction"){auRefresh();auPollStart()}if(id==="pass")renderBattlePass();if(id==="settings"){renderSettings();renderAccount()}if(id==="extras")xRender();if(id==="home")renderEvents();window.scrollTo(0,0)}
+function updateUI(){adminStatusRender();$("berryCount").textContent=state.inf?"∞":state.berries;{const b=$("adBadge");if(b)b.classList.toggle("hidden",!state.admin)}$("statCards").textContent=state.owned.length;$("statWins").textContent=state.wins;$("statBattles").textContent=state.battles;$("statEvent").textContent=eventOn().n;renderDeckBuilder();renderMissions()}
+let curPage="home";function showPage(id){curPage=id;document.querySelectorAll(".page").forEach(p=>p.classList.toggle("active",p.id===id));document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("active",b.dataset.page===id));if(id==="collection"){collLimit=60;renderCollection()}if(id==="battle"){deckLimit=60;renderDeckBuilder()}if(id==="shop"){renderShop();renderDaily();raffleRefresh()}if(id==="auction"){auRefresh();auPollStart()}if(id==="pass")renderBattlePass();if(id==="settings"){renderSettings();renderAccount()}if(id==="extras")xRender();if(id==="home"){renderEvents();renderMissions()}window.scrollTo(0,0)}
 document.querySelectorAll("nav button").forEach(b=>b.addEventListener("click",()=>showPage(b.dataset.page)));
 
 /* =================== DESIGN DES CARTES (pleine illustration, holo) =================== */
@@ -509,7 +515,7 @@ function buyPack(index,free,qtyOverride){
  const qty=free?1:(qtyOverride!==undefined?qtyOverride:packN(price));
  if(qty>1)return buyMany(index,qty,price);
  if(qty<1||state.berries<price){alert("Tu n'as pas assez de Berrys !");return}
- state.berries-=price;addTickets(price);
+ state.berries-=price;addTickets(price);countStat("packs");
  const pulled=[],had=new Set(state.owned.map(c=>c.name)),isNew=[];const w=eventWeights(p.weights);
  for(let i=0;i<5;i++){
   const rarity=weightedRarity(w);
@@ -540,7 +546,7 @@ let multi={list:[],shown:0};
 function buyMany(index,qty,price){
  const p=packs[index],total=price*qty;
  if(state.berries<total){const can=Math.floor(state.berries/Math.max(1,price));alert("Pas assez de Berrys pour "+qty+" boosters"+(can>0?" (tu peux en ouvrir "+can+")":"")+" !");return}
- state.berries-=total;addTickets(total);const w=eventWeights(p.weights),pulled=[],t=Date.now(),cnt={Rare:0,"Super Rare":0,Epic:0,Legendair:0},had=new Set(state.owned.map(c=>c.name)),groups=[];
+ state.berries-=total;addTickets(total);countStat("packs",qty);const w=eventWeights(p.weights),pulled=[],t=Date.now(),cnt={Rare:0,"Super Rare":0,Epic:0,Legendair:0},had=new Set(state.owned.map(c=>c.name)),groups=[];
  for(let k=0;k<qty;k++){const g={cards:[],isNew:[],pack:p,packIndex:index};for(let i=0;i<5;i++){const rarity=weightedRarity(w),pool=cards.filter(c=>c.rarity===rarity),c=pool[Math.floor(Math.random()*pool.length)],copy={...c,id:t+"-"+k+"-"+i+"-"+Math.random().toString(16).slice(2)};state.owned.push(copy);pulled.push(copy);cnt[rarity]++;g.cards.push(copy);g.isNew.push(!had.has(c.name));had.add(c.name)}groups.push(g)}
  save();
  multi={list:[...pulled].sort((a,b)=>rarityRank[b.rarity]-rarityRank[a.rarity]||b.power-a.power),shown:0,groups};
@@ -572,13 +578,13 @@ function renderCollection(){let list=[...state.owned],f=$("filterRarity").value,
 const SELL_BASE={"Rare":5,"Super Rare":15,"Epic":40,"Legendair":120};
 function sellPrice(c){return Math.round(((SELL_BASE[c.rarity]||5)+Math.floor((c.power||0)/10))*(c.signed?5:1)*(c.grade?xGradeMult(c.grade):1))}
 function removeOwned(ids){const set=new Set(ids);state.owned=state.owned.filter(c=>!set.has(c.id));state.deck=state.deck.filter(id=>!set.has(id))}
-function sellCard(id){const c=state.owned.find(x=>x.id===id);if(!c)return;const p=sellPrice(c);const go=()=>{removeOwned([id]);state.berries+=p;save();renderCollection();sellMsg(c.name+" vendue : +"+p+" Berrys")};if(rarityRank[c.rarity]>=3)askConfirm("Vendre "+c.name+" ("+(rarityLabel[c.rarity])+") pour "+p+" Berrys ?",go);else go()}
-function sellMany(list,label){if(!list.length){sellMsg("Aucune carte à vendre.");return}const total=list.reduce((s,c)=>s+sellPrice(c),0);askConfirm("Vendre "+list.length+" carte(s) "+label+" pour "+total+" Berrys ?",()=>{removeOwned(list.map(c=>c.id));state.berries+=total;save();renderCollection();sellMsg(list.length+" carte(s) vendue(s) : +"+total+" Berrys")})}
+function sellCard(id){const c=state.owned.find(x=>x.id===id);if(!c)return;const p=sellPrice(c);const go=()=>{removeOwned([id]);state.berries+=p;countStat("sold");save();renderCollection();sellMsg(c.name+" vendue : +"+p+" Berrys")};if(rarityRank[c.rarity]>=3)askConfirm("Vendre "+c.name+" ("+(rarityLabel[c.rarity])+") pour "+p+" Berrys ?",go);else go()}
+function sellMany(list,label){if(!list.length){sellMsg("Aucune carte à vendre.");return}const total=list.reduce((s,c)=>s+sellPrice(c),0);askConfirm("Vendre "+list.length+" carte(s) "+label+" pour "+total+" Berrys ?",()=>{removeOwned(list.map(c=>c.id));state.berries+=total;countStat("sold",list.length);save();renderCollection();sellMsg(list.length+" carte(s) vendue(s) : +"+total+" Berrys")})}
 function sellDuplicates(){const seen=new Set(),dups=[];[...state.owned].sort((a,b)=>b.power-a.power).forEach(c=>{if(seen.has(c.name))dups.push(c);else seen.add(c.name)});sellMany(dups,"en double (une copie de chaque est gardée)")}
 function sellRarity(){sellMany(state.owned.filter(c=>c.rarity==="Rare"),"Rare")}
 function sellAll(){const inD=new Set(state.deck),list=state.owned.filter(c=>!inD.has(c.id));if(!list.length){sellMsg("Aucune carte à vendre (les cartes du deck sont gardées).");return}
  const total=list.reduce((t,c)=>t+sellPrice(c),0),sg=list.filter(c=>c.signed).length,hi=list.filter(c=>rarityRank[c.rarity]>=3).length;
- askConfirm("⚠️ Vendre TOUTES tes cartes ("+list.length+") pour "+total+" Berrys ? Les cartes de ton deck sont gardées."+(hi?" Dont "+hi+" carte(s) rare(s) ou mieux":"")+(sg?" et "+sg+" signée(s)":"")+". Impossible d'annuler.",()=>{removeOwned(list.map(c=>c.id));state.berries+=total;save();renderCollection();sellMsg(list.length+" carte(s) vendue(s) : +"+total+" Berrys")})}
+ askConfirm("⚠️ Vendre TOUTES tes cartes ("+list.length+") pour "+total+" Berrys ? Les cartes de ton deck sont gardées."+(hi?" Dont "+hi+" carte(s) rare(s) ou mieux":"")+(sg?" et "+sg+" signée(s)":"")+". Impossible d'annuler.",()=>{removeOwned(list.map(c=>c.id));state.berries+=total;countStat("sold",list.length);save();renderCollection();sellMsg(list.length+" carte(s) vendue(s) : +"+total+" Berrys")})}
 function sellMsg(t){const e=$("sellInfo");if(e)e.textContent=t}
 
 /* =================== BOOSTERS GRATUITS QUOTIDIENS =================== */
@@ -1112,7 +1118,7 @@ function genEnemyDeck(avg){const ws=cards.map(c=>Math.exp(-Math.abs(c.power-avg-
 let curMode="cards",curFriend="";
 function launch(mode){if(mode==="team"){const n=$("duelName").value.trim().replace(/\s+/g," ");if(n&&(n.length<2||n.length>18)){alert("Le pseudo de ton allié doit faire 2 à 18 caractères (ou laisse vide : allié bot).");return}curFriend=n}if(mode==="friend"){const n=$("duelName").value.trim().replace(/\s+/g," ");if(n.length<2||n.length>18){alert("Entre le pseudo de ton ami (2 à 18 caractères).");return}curFriend=n}curMode=mode;startBattle()}
 async function startBattle(){
- cleanDeck();const deck=xBattleDeck();if(deck.length!==DECK_SIZE){alert("Compose d'abord un deck de 7 cartes.");return}
+ $("coach").classList.add("hidden");cleanDeck();const deck=xBattleDeck();if(deck.length!==DECK_SIZE){alert("Compose d'abord un deck de 7 cartes.");return}
  $("arena").classList.remove("hidden");document.body.style.overflow="hidden";
  try{arenaInit()}catch(e){$("arena").classList.add("hidden");document.body.style.overflow="";alert("Impossible d'afficher la 3D (WebGL ou connexion internet indisponible).");return}
  arenaResize();
@@ -1340,7 +1346,7 @@ function finishBattle(){
  $("arenaResult").classList.remove("hidden");
  $("battleArea").innerHTML=`<div class="panel"><h2>${won?"🏆 Dernier combat : victoire":"💥 Dernier combat : défaite"}</h2><p>Score ${A.pw}–${A.ew} contre ${escapeHTML(A.oppName)}. ${won?`+${reward} Berrys.`:""}</p><div class="log">${A.log.map(r=>`Manche ${r.round} : ${escapeHTML(r.mine)} (${r.ps}) contre ${escapeHTML(r.theirs)} (${r.es}) — ${r.pWon?"gagnée":"perdue"}`).join("<br>")}</div></div>`;
 }
-function closeArena(){xNF=null;$("friendTurn").classList.add("hidden");if(A){A.prep=false;A.ts=1;A.active=false;A.token++;A.over=true}$("arena").classList.add("hidden");$("arenaResult").classList.add("hidden");document.body.style.overflow="";renderDeckBuilder()}
+function closeArena(){if(coachT!==null)coachEnd();xNF=null;$("friendTurn").classList.add("hidden");if(A){A.prep=false;A.ts=1;A.active=false;A.token++;A.over=true}$("arena").classList.add("hidden");$("arenaResult").classList.add("hidden");document.body.style.overflow="";renderDeckBuilder()}
 $("arenaQuit").onclick=()=>{if(A&&!A.over)askConfirm("Quitter le combat ? Tu perdras la manche en cours sans récompense.",closeArena);else closeArena()};
 function arenaLoop(now){
  if(!A)return;if(!A.active){A.looping=false;return}requestAnimationFrame(arenaLoop);
@@ -2194,6 +2200,43 @@ async function acctStart(){if(!acct||!liveOK)return;
 function renderAccount(){const box=$("accountBox");if(!box)return;box.classList.toggle("hidden",!liveOK);$("acOut").classList.toggle("hidden",!!acct);$("acIn").classList.toggle("hidden",!acct);$("acDelRow").classList.toggle("hidden",!acct);$("acBtns").classList.toggle("hidden",!!acct);
  if(acct){$("acWho").textContent=acct.n;$("acWhen").textContent=acct.at?"Dernière sauvegarde en ligne à "+new Date(acct.at).toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"}):""}else if(!$("acName").value)$("acName").value=(state.nickname||"").slice(0,18)}
 setInterval(()=>{acctSync()},20000);document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden")acctSync()});
+/* =================== MISSIONS DU JOUR =================== */
+function missionPool(){return[
+ [{id:"win2",k:"wins",n:2,r:120,e:"🏆",t:"Gagne 2 combats"},{id:"play4",k:"battles",n:4,r:120,e:"⚔️",t:"Joue 4 combats"},{id:"win3",k:"wins",n:3,r:180,e:"👑",t:"Gagne 3 combats"}],
+ [{id:"pack1",k:"packs",n:1,r:60,e:"🎁",t:"Ouvre 1 booster"},{id:"pack3",k:"packs",n:3,r:150,e:"📦",t:"Ouvre 3 boosters"}],
+ [{id:"sell3",k:"sold",n:3,r:60,e:"🪙",t:"Vends 3 cartes"},{id:"win1",k:"wins",n:1,r:60,e:"✨",t:"Gagne 1 combat"},{id:"duel1",k:"duels",n:1,r:120,e:"🌐",t:"Termine 1 duel en ligne"}]]}
+const MISSION_BONUS=150;
+function countStat(k,n){state.st=state.st||{};state.st[k]=(Number(state.st[k])||0)+(n||1)}
+function statNow(k){return k==="wins"||k==="battles"?Number(state[k])||0:Number((state.st||{})[k])||0}
+function missionDay(){const d=new Date(),day=d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d.getDate();
+ if(!state.mis||state.mis.day!==day){const base={};["wins","battles","packs","sold","duels"].forEach(k=>base[k]=statNow(k));state.mis={day,base,got:[]}}
+ const h=hashStr("missions|"+day);return missionPool().map((g,i)=>{const list=g.filter(m=>m.k!=="duels"||liveOK);return list[(h>>>(i*7))%list.length]})}
+function missionProgress(m){return Math.max(0,Math.min(m.n,statNow(m.k)-(Number(state.mis.base[m.k])||0)))}
+function claimMission(id){const list=missionDay(),m=list.find(x=>x.id===id);if(!m||state.mis.got.includes(id)||missionProgress(m)<m.n)return;
+ state.mis.got.push(id);state.berries+=m.r;let msg="Mission réussie : +"+m.r+" Berrys";
+ if(list.every(x=>state.mis.got.includes(x.id))&&!state.mis.got.includes("bonus")){state.mis.got.push("bonus");state.berries+=MISSION_BONUS;msg+=" • les 3 faites : +"+MISSION_BONUS+" en bonus !"}
+ save();toast("🎯 "+msg)}
+function renderMissions(){const box=$("misBox");if(!box)return;const list=missionDay(),done=state.mis.got;
+ box.innerHTML=`<h2 style="margin-top:0">🎯 Missions du jour</h2>`+list.map(m=>{const p=missionProgress(m),got=done.includes(m.id);
+  return `<div class="mis"><span class="mis-e">${m.e}</span><div style="flex:1"><b>${m.t}</b><div class="mis-bar"><i style="width:${Math.round(100*p/m.n)}%"></i></div><small class="muted">${p} / ${m.n} • ${m.r} Berrys</small></div>${got?'<span class="mis-ok">✔ Reçu</span>':`<button ${p<m.n?"disabled":""} onclick="claimMission('${m.id}')">Récupérer</button>`}</div>`}).join("")+`<p class="muted" style="margin-bottom:0">Fais les 3 : +${MISSION_BONUS} Berrys de bonus. Nouvelles missions chaque jour.</p>`;
+ const t=$("tutoBox");if(t)t.classList.toggle("hidden",!!state.tuto||state.battles>0)}
+
+/* =================== PREMIER COMBAT GUIDÉ =================== */
+let coachT=null,coachStep=-1;
+function startTutorial(){cleanDeck();if(xBattleDeck().length!==DECK_SIZE){if(state.owned.length<DECK_SIZE){alert("Il te faut au moins "+DECK_SIZE+" cartes pour combattre.");return}autoDeck()}
+ coachRestore();state.tutoDiff=state.difficulty;state.difficulty=1;save();coachStep=-1;curMode="cards";startBattle();clearInterval(coachT);coachT=setInterval(coachTick,300);coachTick()}
+function coachRestore(){if(typeof state.tutoDiff==="number"){state.difficulty=state.tutoDiff;delete state.tutoDiff}}
+function coachEnd(){clearInterval(coachT);coachT=null;const c=$("coach");if(c)c.classList.add("hidden");coachRestore();state.tuto=1;save()}
+function coachSay(step,text){if(coachStep===step)return;coachStep=step;$("coachTxt").textContent=text;$("coach").classList.remove("hidden")}
+function coachTick(){if(!A||!A.active){coachEnd();return}
+ if(A.over){coachSay(9,A.pw>A.ew?"🎉 Bravo, tu as gagné ! Avec tes Berrys, ouvre des boosters pour avoir des cartes plus fortes.":"Presque ! Ouvre des boosters pour avoir des cartes plus fortes, puis recommence.");coachRestore();state.tuto=1;save();return}
+ if(A.round===1){if(A.busy&&coachStep<1)coachSay(0,"👋 Bienvenue ! Tu as 7 cartes, ton adversaire aussi. Le premier qui gagne 4 manches remporte le combat.");else if(!A.busy)coachSay(1,"👇 À toi : touche une de tes cartes en bas. Plus sa PUISSANCE est grande, plus elle a de chances de gagner.")}
+ else if(A.busy)return;
+ else if(A.round===2)coachSay(2,(A.pw?"👍 Manche gagnée ! ":"Manche perdue, pas grave. ")+"Chaque carte ne sert qu'une fois : garde tes meilleures pour les manches importantes.")
+ else if(A.round===3)coachSay(3,"🎲 Un peu de chance s'ajoute à la puissance : une petite carte peut parfois battre une grosse. En haut, tu vois le score.")
+ else coachSay(4,"💪 Tu as compris ! Termine le combat.")}
+function coachSkip(){coachEnd();toast("Guide fermé. Tu peux le relancer depuis la page Combats.")}
+coachRestore();
 renderFeatured();renderShop();renderDaily();updateUI();renderNick();renderFriends();initLang();checkWelcome();if(!pseudoCheck(state.nickname).length)giveStarter();if(!isIOS())setTimeout(()=>{},0);else setTimeout(maybeInstallPrompt,2500);applyEvent();renderEvents();maybeSeasonIntro();liveProbe();loadCharImages();loadSignedPool();loadCustomCards();adminLink();raffleSync();renderRaffle();if(!auOnline())auLocalSync();setInterval(()=>{if(!auOnline())auLocalSync()},30000);setInterval(()=>{raffleSync();if($("shop").classList.contains("active"))raffleRefresh()},60000);setInterval(()=>{applyEvent();renderEvents()},60000);if(location.hash==="#admin"&&state.creator.on){showPage("settings");setTimeout(()=>$("adminBox").scrollIntoView({block:"center"}),400)}
 </script>
 </body>
