@@ -134,6 +134,7 @@ html[dir=rtl] #terms ol{padding-left:0;padding-right:22px}
 .card.tcg .rib{position:absolute;inset:0;background:linear-gradient(115deg,transparent 26%,rgba(255,255,255,.2) 26% 33%,transparent 33% 62%,rgba(255,255,255,.14) 62% 68%,transparent 68%)}
 .card.tcg .gems i{position:absolute;font-style:normal;font-size:6cqw;color:#fff;text-shadow:0 0 8px #fff,0 0 16px var(--c1);animation:twinkle 2.4s ease-in-out infinite}
 .card.tcg .gems i:nth-child(1){left:7%;top:30%}.card.tcg .gems i:nth-child(2){right:9%;top:26%;animation-delay:.4s}.card.tcg .gems i:nth-child(3){left:14%;top:55%;animation-delay:.9s}.card.tcg .gems i:nth-child(4){right:12%;top:52%;animation-delay:1.3s}.card.tcg .gems i:nth-child(5){left:42%;top:21%;animation-delay:.2s;font-size:4.4cqw}.card.tcg .gems i:nth-child(6){right:30%;top:62%;animation-delay:1.7s;font-size:4.4cqw}
+.card.tcg .art{container-type:inline-size}.card.tcg .art .pet{position:absolute;right:7%;bottom:2%;font-size:19cqw;line-height:1;z-index:3;filter:drop-shadow(0 2px 4px #000a)}
 .card.tcg .art{position:absolute;left:0;right:0;top:12%;height:52%;display:grid;place-items:center;margin:0;padding:0;background:none;border-radius:0;font-size:inherit}
 .card.tcg .glow{position:absolute;width:62cqw;height:62cqw;border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,.95),rgba(255,255,255,.35) 45%,transparent 70%);filter:blur(1px)}
 .card.tcg .emo{position:relative;font-size:38cqw;line-height:1;filter:drop-shadow(0 3cqw 3cqw #0008) drop-shadow(0 0 4cqw var(--c2));animation:floaty 4s ease-in-out infinite}
@@ -458,10 +459,12 @@ function cardInfo(c){
   if(c.an1)o.a1.n=c.an1;if(c.an2)o.a2.n=c.an2;if(Number.isFinite(c.ad1))o.a1.d=c.ad1;if(Number.isFinite(c.ad2))o.a2.d=c.ad2;if(c.fl)o.flavor=c.fl}
  infoCache.set(key,o);return o;
 }
+const ANIMALS="🐶 🐱 🐭 🐹 🐰 🦊 🐻 🐼 🐨 🐯 🦁 🐮 🐷 🐸 🐵 🐔 🐧 🐦 🐤 🦆 🦅 🦉 🦇 🐺 🐗 🐴 🦄 🐝 🐛 🦋 🐌 🐞 🐜 🐢 🐍 🦎 🦖 🦕 🐙 🦑 🦐 🦞 🦀 🐡 🐠 🐟 🐬 🐳 🐋 🦈 🐊 🐅 🐆 🦓 🦍 🦧 🐘 🦛 🦏 🐪 🐫 🦒 🦘 🐃 🐂 🐄 🐎 🐖 🐏 🐑 🦙 🐐 🦌 🐕 🐩 🐈 🐓 🦃 🦚 🦜 🦢 🦩 🐇 🦝 🦨 🦡 🦦 🦥 🐁 🐀 🦔 🐉 🕊️ 🦗 🕷️ 🦂".split(" ");
+function petOf(c){return ANIMALS[hashStr("animal:"+c.name)%ANIMALS.length]}
 function cardHTML(c,owned){
  const I=cardInfo(c),rc=rarityClass(c.rarity),stars="★".repeat({Rare:1,"Super Rare":2,Epic:3,Legendair:4}[c.rarity]||1),en=a=>a.map(x=>`<i>${x}</i>`).join("");
  return `<div class="card tcg ${rc}${c.signed?" signed":""}${c.grade?" slab":""}${c.fossil?" fossil":""}${c.preview?" preview":""}${cardImg(c)?" hasimg":""}" style="--c1:${I.t.a};--c2:${I.t.b};--c3:${I.t.d}${cardImg(c)?`;--img:url('${cardImg(c).url}')`:""}"><div class="cf"><div class="bg"></div><div class="lat"></div><div class="rib"></div><div class="gems"><i>✦</i><i>◆</i><i>✧</i><i>◇</i><i>✦</i><i>✧</i></div>
-<div class="art"><span class="glow"></span><span class="emo">${c.emoji}</span>${c.signed?`<span class="sig">${escapeHTML(c.sig||"")}</span>`:""}</div>
+<div class="art"><span class="glow"></span><span class="emo">${c.emoji}</span><span class="pet">${petOf(c)}</span>${c.signed?`<span class="sig">${escapeHTML(c.sig||"")}</span>`:""}</div>
 <div class="hd"><span class="lv">${I.stage}</span><b class="nm">${escapeHTML(c.name)}</b><span class="hp"><small>PUISS.</small>${c.power}</span><span class="ty" title="${I.t.n}">${I.t.e}</span></div>
 <div class="ab"><span>${I.flavor}</span></div>
 <div class="at"><div class="ar"><span class="en">${en(I.a1.cost)}</span><b>${I.a1.n}</b><em>${I.a1.d}</em></div><div class="ar"><span class="en">${en(I.a2.cost)}</span><b>${I.a2.n}</b><em>${I.a2.d}</em></div></div>
@@ -672,7 +675,7 @@ function drawCardFace(x,w,h,c){
  x.fillStyle="rgba(255,255,255,.18)";x.beginPath();x.moveTo(w*.26,0);x.lineTo(w*.33,0);x.lineTo(0,h*.36);x.lineTo(0,h*.26);x.closePath();x.fill();x.beginPath();x.moveTo(w,h*.5);x.lineTo(w,h*.58);x.lineTo(w*.4,h);x.lineTo(w*.3,h);x.closePath();x.fill();}
  if(!IM){const gl=x.createRadialGradient(w/2,h*.38,0,w/2,h*.38,w*.36);gl.addColorStop(0,"rgba(255,255,255,.95)");gl.addColorStop(.5,"rgba(255,255,255,.35)");gl.addColorStop(1,"rgba(255,255,255,0)");x.fillStyle=gl;x.beginPath();x.arc(w/2,h*.38,w*.36,0,7);x.fill()}
  x.fillStyle="#fff";x.shadowColor=T.a;x.shadowBlur=16;x.textAlign="center";x.textBaseline="middle";x.font=`${6*U}px serif`;[["✦",.09,.3],["◆",.9,.27],["✧",.14,.55],["◇",.88,.53],["✦",.42,.2],["✧",.7,.6]].forEach(g=>x.fillText(g[0],w*g[1],h*g[2]));
- x.shadowColor="rgba(0,0,0,.6)";x.shadowBlur=26;x.font=`${38*U}px serif`;x.fillStyle="#fff";if(!IM)x.fillText(c.emoji,w/2,h*.4);x.shadowBlur=0;
+ x.shadowColor="rgba(0,0,0,.6)";x.shadowBlur=26;x.font=`${38*U}px serif`;x.fillStyle="#fff";if(!IM)x.fillText(c.emoji,w/2,h*.4);{const f=x.font;x.font=`${15*U}px serif`;x.fillText(petOf(c),w*.8,h*.52);x.font=f}x.shadowBlur=0;
  if(c.signed){x.save();x.translate(w-5*U,h*.6);x.rotate(-.15);x.textAlign="right";x.font=`italic 700 ${10*U}px "Brush Script MT","Segoe Script",cursive`;const g2=x.createLinearGradient(-90,-30,0,10);g2.addColorStop(0,"#ffc83a");g2.addColorStop(.5,"#fffbe0");g2.addColorStop(1,"#ffc83a");x.shadowColor="#ffd86b";x.shadowBlur=16;x.fillStyle=g2;x.fillText(c.sig||"",0,0);x.restore();x.textAlign="center";x.fillStyle="#fff6c0";x.font=`${5*U}px serif`;x.fillText("✦",w*.2,h*.2);x.fillText("✧",w*.78,h*.3)}
  // en-tête
  const hh=11*U;const hg=x.createLinearGradient(0,0,0,hh+m);hg.addColorStop(0,"rgba(255,255,255,.9)");hg.addColorStop(1,"rgba(255,255,255,.5)");x.fillStyle=hg;x.fillRect(0,0,w,hh+m);
