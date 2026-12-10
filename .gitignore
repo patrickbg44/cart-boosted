@@ -11,3 +11,4 @@ a-envoyer-github/
 *.zip
 tests/
 .claude/
+season.json

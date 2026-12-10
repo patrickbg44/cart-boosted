@@ -55,6 +55,15 @@ def rate_ok(request, group="other"):
     return True
 
 
+async def body(request):
+    """Corps JSON de la requête, seulement si c'est un objet."""
+    try:
+        data = await request.json()
+    except Exception:
+        return None
+    return data if isinstance(data, dict) else None
+
+
 def too_many():
     return web.json_response({"error": "slow"}, status=429)
 
@@ -121,6 +130,47 @@ def save_published():
             json.dump(PUBLISHED, f)
     except Exception:
         pass
+
+
+# ---- Saison choisie par l'administrateur pour tous les joueurs ----
+SEASON_FILE = os.environ.get("SEASON_FILE") or os.path.join(HERE, "season.json")  # même limite que les autres : disque temporaire sur Render gratuit
+SEASON = {"set": False, "season": None}  # set=False : le serveur ne sait rien (le jeu de l'admin renvoie alors son choix)
+try:
+    with open(SEASON_FILE, encoding="utf8") as _f:
+        SEASON = json.load(_f)
+except Exception:
+    SEASON = {"set": False, "season": None}
+
+
+def clean_label(v, n):
+    return "".join(ch for ch in str(v or "") if ch.isprintable() and ch not in "<>&`\x22\x27").strip()[:n]
+
+
+async def api_season(request):
+    return web.json_response(SEASON, headers={"Cache-Control": "no-store"})
+
+
+async def api_season_set(request):
+    data = await body(request)
+    if data is None:
+        return web.json_response({"error": "json"}, status=400)
+    if not admin_ok(data.get("pw", ""), request):
+        await asyncio.sleep(1)
+        return web.json_response({"error": "denied"}, status=403)
+    s = data.get("season")
+    if s is not None:
+        if not isinstance(s, dict) or not clean_label(s.get("n"), 40):
+            return web.json_response({"error": "invalid"}, status=400)
+        c, skin = str(s.get("c") or ""), str(s.get("skin") or "")
+        s = {"n": clean_label(s.get("n"), 40), "e": clean_label(s.get("e"), 6), "t": clean_label(s.get("t"), 90),
+             "c": c if re.fullmatch(r"#[0-9a-fA-F]{6}", c) else "#ffd86b", "skin": skin if re.fullmatch(r"[A-Za-z]{1,20}", skin) else ""}
+    SEASON.update({"set": True, "season": s})
+    try:
+        with open(SEASON_FILE, "w", encoding="utf8") as f:
+            json.dump(SEASON, f)
+    except Exception:
+        pass
+    return web.json_response(SEASON)
 
 
 # ---- Tombola de fin de journée ----
@@ -218,9 +268,8 @@ def _pid(v):
 async def api_raffle_enter(request):
     if not rate_ok(request, "enter"):
         return too_many()
-    try:
-        data = await request.json()
-    except Exception:
+    data = await body(request)
+    if data is None:
         return web.json_response({"error": "json"}, status=400)
     rf_check_due()
     pid, day, tickets = _pid(data.get("pid")), str(data.get("day") or ""), data.get("tickets")
@@ -260,9 +309,10 @@ async def api_raffle(request):
 
 
 async def api_raffle_claim(request):
-    try:
-        data = await request.json()
-    except Exception:
+    if not rate_ok(request):
+        return too_many()
+    data = await body(request)
+    if data is None:
         return web.json_response({"error": "json"}, status=400)
     pid, day = _pid(data.get("pid")), str(data.get("day") or "")
     r = RAFFLE["results"].get(day)
@@ -277,10 +327,7 @@ async def api_raffle_claim(request):
 
 async def api_raffle_draw(request):
     """Tirage immédiat (administrateur) : sert aux essais ou à avancer un tirage."""
-    try:
-        data = await request.json()
-    except Exception:
-        data = {}
+    data = await body(request) or {}
     ok = admin_ok(data.get("pw", ""), request)
     if not ok:
         await asyncio.sleep(1)
@@ -369,12 +416,11 @@ def au_view(a, pid=""):
 async def api_au_create(request):
     if not rate_ok(request, "au_create"):
         return too_many()
-    try:
-        d = await request.json()
-    except Exception:
+    d = await body(request)
+    if d is None:
         return web.json_response({"error": "json"}, status=400)
     au_settle()
-    pid = _pid(d.get("pid")); card = d.get("card") or {}
+    pid = _pid(d.get("pid")); card = d.get("card") if isinstance(d.get("card"), dict) else {}
     idx, start, secs = card.get("idx"), d.get("start"), d.get("secs")
     sig = clean_text(card.get("sig"), 16)
     ok = pid and isinstance(idx, int) and not isinstance(idx, bool) and 0 <= idx < 5000 and isinstance(start, int) and not isinstance(start, bool) and 10 <= start <= 1000000 and isinstance(secs, int) and AUCTION_MIN_SECONDS <= secs <= AUCTION_MAX_SECONDS
@@ -407,9 +453,8 @@ async def api_auctions(request):
 async def api_au_bid(request):
     if not rate_ok(request, "bid"):
         return too_many()
-    try:
-        d = await request.json()
-    except Exception:
+    d = await body(request)
+    if d is None:
         return web.json_response({"error": "json"}, status=400)
     au_settle()
     pid = _pid(d.get("pid")); amount = d.get("amount")
@@ -433,9 +478,10 @@ async def api_au_bid(request):
 
 
 async def api_au_cancel(request):
-    try:
-        d = await request.json()
-    except Exception:
+    if not rate_ok(request):
+        return too_many()
+    d = await body(request)
+    if d is None:
         return web.json_response({"error": "json"}, status=400)
     pid = _pid(d.get("pid"))
     a = next((x for x in AU["auctions"] if x["id"] == d.get("id")), None)
@@ -450,9 +496,10 @@ async def api_au_cancel(request):
 
 
 async def api_au_collect(request):
-    try:
-        d = await request.json()
-    except Exception:
+    if not rate_ok(request):
+        return too_many()
+    d = await body(request)
+    if d is None:
         return web.json_response({"error": "json"}, status=400)
     au_settle()
     pid = _pid(d.get("pid"))
@@ -464,23 +511,33 @@ async def api_au_collect(request):
 
 PLAYERS = {}   # id -> dict (état public)
 ADMINS = set() # sockets admin
+SOCKETS = {}   # ip -> nombre de connexions ouvertes
+MAX_SOCKETS_PER_IP = 40
 MAX_SHOT = 120_000
+
+
+SHOT_RE = re.compile(r"data:image/jpeg;base64,[A-Za-z0-9+/]+={0,2}")
+
+
+def _num(v):
+    t = str(v)
+    return int(t) if re.fullmatch(r"-?[0-9]{1,12}", t) else 0
 
 
 def clean(data, ws_id):
     shot = data.get("shot")
-    if not (isinstance(shot, str) and shot.startswith("data:image/jpeg;base64,") and len(shot) <= MAX_SHOT):
+    if not (isinstance(shot, str) and len(shot) <= MAX_SHOT and SHOT_RE.fullmatch(shot)):
         shot = None
     sc = data.get("score")
     return {
         "id": ws_id,
         "name": clean_text(data.get("name"), 24, "?"),
-        "page": str(data.get("page") or "")[:20],
-        "berries": str(data.get("berries"))[:12],
-        "cards": int(data.get("cards") or 0) if str(data.get("cards") or 0).lstrip("-").isdigit() else 0,
-        "battles": int(data.get("battles") or 0) if str(data.get("battles") or 0).lstrip("-").isdigit() else 0,
-        "wins": int(data.get("wins") or 0) if str(data.get("wins") or 0).lstrip("-").isdigit() else 0,
-        "mode": str(data.get("mode"))[:10] if data.get("mode") else None,
+        "page": clean_text(data.get("page"), 20),
+        "berries": clean_text(data.get("berries"), 12) if data.get("berries") != "∞" else "∞",
+        "cards": _num(data.get("cards")),
+        "battles": _num(data.get("battles")),
+        "wins": _num(data.get("wins")),
+        "mode": clean_text(data.get("mode"), 10) or None,
         "round": data.get("round") if isinstance(data.get("round"), int) else None,
         "score": sc if isinstance(sc, list) and len(sc) == 2 and all(isinstance(x, int) for x in sc) else None,
         "season": data.get("season") if isinstance(data.get("season"), int) else None,
@@ -501,12 +558,15 @@ async def broadcast(msg):
 
 
 async def ws_handler(request):
+    if SOCKETS.get(client_ip(request), 0) >= MAX_SOCKETS_PER_IP:
+        return web.Response(status=429, text="429")
     ws = web.WebSocketResponse(max_msg_size=300_000, heartbeat=25)
     await ws.prepare(request)
     pid = None
     is_admin = False
     ip = client_ip(request)
     last_msg = 0.0
+    SOCKETS[ip] = SOCKETS.get(ip, 0) + 1
     try:
         async for msg in ws:
             if msg.type != WSMsgType.TEXT:
@@ -546,6 +606,9 @@ async def ws_handler(request):
                 PLAYERS[pid] = clean(data, pid)
                 await broadcast({"t": "player", "p": PLAYERS[pid]})
     finally:
+        SOCKETS[ip] -= 1
+        if SOCKETS[ip] <= 0:
+            SOCKETS.pop(ip, None)
         ADMINS.discard(ws)
         if pid and not is_admin:
             PLAYERS.pop(pid, None)
@@ -571,9 +634,8 @@ def pub_view(p):
 
 
 async def api_publish(request):
-    try:
-        data = await request.json()
-    except Exception:
+    data = await body(request)
+    if data is None:
         return web.json_response({"error": "json"}, status=400)
     ok = admin_ok(data.get("pw", ""), request)
     if not ok:
@@ -597,9 +659,8 @@ async def api_published(request):
 async def api_claim(request):
     if not rate_ok(request, "claim"):
         return too_many()
-    try:
-        data = await request.json()
-    except Exception:
+    data = await body(request)
+    if data is None:
         return web.json_response({"error": "json"}, status=400)
     pid = _pid(data.get("pid"))
     if pid:
@@ -620,9 +681,8 @@ async def api_pull(request):
     """Tirage au sort d'une édition signée pour un joueur qui ouvre un paquet (une seule fois par édition et par joueur)."""
     if not rate_ok(request, "pull"):
         return too_many()
-    try:
-        data = await request.json()
-    except Exception:
+    data = await body(request)
+    if data is None:
         return web.json_response({"error": "json"}, status=400)
     pid = _pid(data.get("pid"))
     if not pid:
@@ -641,9 +701,8 @@ async def api_cheat(request):
     """Le jeu signale une sauvegarde suspecte (modifiée à la main, valeurs impossibles). Sert seulement à prévenir l'admin."""
     if not rate_ok(request, "cheat"):
         return too_many()
-    try:
-        data = await request.json()
-    except Exception:
+    data = await body(request)
+    if data is None:
         return web.json_response({"error": "json"}, status=400)
     pid = _pid(data.get("pid"))
     reasons = data.get("reasons")
@@ -694,6 +753,8 @@ def make_app():
     app.router.add_get("/ws", ws_handler)
     app.router.add_get("/healthz", health)
     app.router.add_post("/api/publish", api_publish)
+    app.router.add_get("/api/season", api_season)
+    app.router.add_post("/api/season", api_season_set)
     app.router.add_get("/api/published", api_published)
     app.router.add_post("/api/claim", api_claim)
     app.router.add_post("/api/pull", api_pull)
