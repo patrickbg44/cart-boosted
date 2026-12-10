@@ -1,0 +1,52 @@
+# Crédits photos
+
+Photos de Wikimedia Commons, recadrées ; le jeu leur ajoute des accessoires par-dessus. Chacune garde sa licence.
+
+- `00.jpg` Chien — Tjukurpa (talk) — CC BY-SA 3.0 — https://commons.wikimedia.org/wiki/File:Blue_merle_koolie_short_coat_heading_sheep_(cropped).jpg
+- `01.jpg` Chat — Karin Langner-Bahmann, upload von Martin Bahmann — CC BY-SA 3.0 — https://commons.wikimedia.org/wiki/File:Siam_lilacpoint.jpg
+- `02.jpg` Lapin — euqirneto — CC BY 4.0 — https://commons.wikimedia.org/wiki/File:Oryctolagus_cuniculus_-_euqirneto_-_419737670_(cropped).jpeg
+- `03.jpg` Cheval — Nokota_Horses.jpg: François Marchal derivative work: Dana boomer (talk) — CC BY-SA 3.0 — https://commons.wikimedia.org/wiki/File:Nokota_Horses_cropped.jpg
+- `04.jpg` Vache — Kim Hansen — CC BY-SA 3.0 — https://commons.wikimedia.org/wiki/File:Cow_(Fleckvieh_breed)_Oeschinensee_Slaunger_2009-07-07.jpg
+- `05.jpg` Mouton — Keith Weller — Public domain — https://commons.wikimedia.org/wiki/File:Flock_of_sheep.jpg
+- `06.jpg` Canard — This picture was realized by Richard Bartz by using a Canon EF 70-300mm f/4-5.6 — CC BY-SA 2.5 — https://commons.wikimedia.org/wiki/File:Anas_platyrhynchos_male_female_quadrat.jpg
+- `07.jpg` Écureuil roux — Peter Trimming — CC BY 2.0 — https://commons.wikimedia.org/wiki/File:Squirrel_posing.jpg
+- `08.jpg` Hérisson — Jörg Hempel — CC BY-SA 2.0 de — https://commons.wikimedia.org/wiki/File:Erinaceus_europaeus_LC0119.jpg
+- `09.jpg` Renard roux — ClaudiaTen — CC BY-SA 4.0 — https://commons.wikimedia.org/wiki/File:Portrait_of_a_red_fox_in_Rautas_fj%C3%A4llurskog_(4%C3%973).jpg
+- `10.jpg` Grenouille — Richard Bartz, Munich aka Makro Freak Image:MFB.jpg — CC BY-SA 2.5 — https://commons.wikimedia.org/wiki/File:European_Common_Frog_Rana_temporaria.jpg
+- `11.jpg` Pigeon — william_stephens — CC BY 4.0 — https://commons.wikimedia.org/wiki/File:Columba_livia_(Rock_Dove,_wild),_Duncansby_Head,_Caithness,_Scotland_1.jpg
+- `12.jpg` Loup — User:Mas3cf — CC BY-SA 4.0 — https://commons.wikimedia.org/wiki/File:Eurasian_wolf_2.jpg
+- `13.jpg` Lion — Giles Laurent — CC BY-SA 4.0 — https://commons.wikimedia.org/wiki/File:020_The_lion_king_Snyggve_in_the_Serengeti_National_Park_Photo_by_Giles_Laurent.jpg
+- `14.jpg` Éléphant — Giles Laurent — CC BY-SA 4.0 — https://commons.wikimedia.org/wiki/File:178_Male_African_bush_elephant_in_Etosha_National_Park_Photo_by_Giles_Laurent.jpg
+- `15.jpg` Girafe — Giles Laurent — CC BY-SA 4.0 — https://commons.wikimedia.org/wiki/File:006_Giraffe_portrait_in_the_Lake_Manyara_National_Park_Photo_by_Giles_Laurent.jpg
+- `16.jpg` Dauphin — NASA — Public domain — https://commons.wikimedia.org/wiki/File:Tursiops_truncatus_01-cropped.jpg
+- `17.jpg` Aigle royal — Giles Laurent — CC BY-SA 4.0 — https://commons.wikimedia.org/wiki/File:015_Wild_Golden_Eagle_in_flight_at_Pfyn-Finges_(Switzerland)_Photo_by_Giles_Laurent.jpg
+- `18.jpg` Pingouin empereur — Ian Duffy from UK — CC BY 2.0 — https://commons.wikimedia.org/wiki/File:Aptenodytes_forsteri_-Snow_Hill_Island,_Antarctica_-adults_and_juvenile-8.jpg
+- `19.jpg` Zèbre — Yathin S Krishnappa — CC BY-SA 3.0 — https://commons.wikimedia.org/wiki/File:Equus_quagga_burchellii_-_Etosha,_2014.jpg
+- `20.jpg` Koala — Diliff — CC BY-SA 3.0 — https://commons.wikimedia.org/wiki/File:Koala_climbing_tree.jpg
+- `21.jpg` Flamant rose — Giles Laurent — CC BY-SA 4.0 — https://commons.wikimedia.org/wiki/File:010_Greater_flamingos_male_and_female_in_the_Camargue_during_mating_season_Photo_by_Giles_Laurent.jpg
+- `22.jpg` Ours brun — Yathin S Krishnappa — CC BY-SA 3.0 — https://commons.wikimedia.org/wiki/File:2010-kodiak-bear-1.jpg
+- `23.jpg` Tortue verte — Charles J. Sharp — CC BY-SA 4.0 — https://commons.wikimedia.org/wiki/File:Green_sea_turtle_(Chelonia_mydas)_Moorea.jpg
+- `24.jpg` Panda géant — J. Patrick Fischer — CC BY-SA 3.0 — https://commons.wikimedia.org/wiki/File:Grosser_Panda.JPG
+- `25.jpg` Tigre — Charles J. Sharp — CC BY-SA 4.0 — https://commons.wikimedia.org/wiki/File:Bengal_tiger_(Panthera_tigris_tigris)_female_3_crop.jpg
+- `26.jpg` Ours polaire — Alan Wilson — CC BY-SA 3.0 — https://commons.wikimedia.org/wiki/File:Polar_Bear_-_Alaska_(cropped).jpg
+- `27.jpg` Panda roux — Mathias Appel — CC0 — https://commons.wikimedia.org/wiki/File:Red_Panda_(24986761703).jpg
+- `28.jpg` Guépard — AfricanConservation — CC BY-SA 4.0 — https://commons.wikimedia.org/wiki/File:Male_cheetah_facing_left_in_South_Africa.jpg
+- `29.jpg` Orang-outan — Nanosanchez — CC BY-SA 4.0 — https://commons.wikimedia.org/wiki/File:Tanjung_Puting30477.jpg
+- `30.jpg` Gorille — https://www.flickr.com/photos/deepphoto/ d_proffer — CC BY 2.0 — https://commons.wikimedia.org/wiki/File:Susa_group,_mountain_gorilla.jpg
+- `31.jpg` Dragon de Komodo — James Jolokia (james1203) — CC BY 4.0 — https://commons.wikimedia.org/wiki/File:202306_Varanus_komodoensis.jpg
+- `32.jpg` Rhinocéros noir — AfricanConservation — CC BY-SA 4.0 — https://commons.wikimedia.org/wiki/File:Black_Rhino_at_Working_with_Wildlife.jpg
+- `33.jpg` Requin-baleine — Abe Khao Lak — CC BY-SA 4.0 — https://commons.wikimedia.org/wiki/File:Similan_Dive_Center_-_great_whale_shark.jpg
+- `34.jpg` Ornithorynque — Charles J. Sharp — CC BY-SA 4.0 — https://commons.wikimedia.org/wiki/File:Duck-billed_platypus_(Ornithorhynchus_anatinus)_Scottsdale.jpg
+- `35.jpg` Fennec — Drew Avery — CC BY 2.0 — https://commons.wikimedia.org/wiki/File:Fennec_Fox_Vulpes_zerda.jpg
+- `36.jpg` Léopard des neiges — Irbis1983 — Public domain — https://commons.wikimedia.org/wiki/File:Irbis4.JPG
+- `37.jpg` Léopard de l'Amour — William Warby — CC BY 2.0 — https://commons.wikimedia.org/wiki/File:Panthera_pardus_orientalis_Colchester_Zoo_(1).jpg
+- `38.jpg` Okapi — Daniel Jolivet — CC BY 2.0 — https://commons.wikimedia.org/wiki/File:Saint-Aignan_(Loir-et-Cher)._Okapi.jpg
+- `39.jpg` Axolotl — LoKiLeCh — CC BY-SA 3.0 — https://commons.wikimedia.org/wiki/File:Axolotl_ganz.jpg
+- `40.jpg` Pangolin — U.S. Fish and Wildlife Service Headquarters — CC BY 2.0 — https://commons.wikimedia.org/wiki/File:Manis_temminckii_(29645803646).jpg
+- `41.jpg` Kakapo — Department of Conservation — CC BY 2.0 — https://commons.wikimedia.org/wiki/File:Sirocco_full_length_portrait.jpg
+- `42.jpg` Lynx ibérique — Diego Delso — CC BY-SA 4.0 — https://commons.wikimedia.org/wiki/File:Lince_ib%C3%A9rico_(Lynx_pardinus),_Almuradiel,_Ciudad_Real,_Espa%C3%B1a,_2021-12-19,_DD_07.jpg
+- `43.jpg` Aye-aye — nomis-simon — CC BY 2.0 — https://commons.wikimedia.org/wiki/File:Wild_aye_aye.jpg
+- `44.jpg` Saïga — Andrey Giljov — CC BY-SA 4.0 — https://commons.wikimedia.org/wiki/File:Saiga_antelope_at_the_Stepnoi_Sanctuary.jpg
+- `45.jpg` Condor de Californie — Don Graham from Redlands, CA, USA - God bless it! — CC BY-SA 2.0 — https://commons.wikimedia.org/wiki/File:California-condor-gymnogyps-californianus-078_(21196759264).jpg
+- `46.jpg` Narval — пресс-служба ПАО Газпром нефть — CC BY-SA 4.0 — https://commons.wikimedia.org/wiki/File:%D0%9D%D0%B0%D1%80%D0%B2%D0%B0%D0%BB_%D0%B2_%D1%80%D0%BE%D1%81%D1%81%D0%B8%D0%B9%D1%81%D0%BA%D0%BE%D0%B9_%D0%90%D1%80%D0%BA%D1%82%D0%B8%D0%BA%D0%B5.jpg
+- `47.jpg` Dragon de mer feuillu — James Rosindell — CC BY-SA 4.0 — https://commons.wikimedia.org/wiki/File:Leafy_Seadragon_on_Kangaroo_Island.jpg
