@@ -208,8 +208,7 @@ html[dir=rtl] #terms ol{padding-left:0;padding-right:22px}
 .of-card.out{transform:translate(-130%,10%) rotate(-18deg)!important;opacity:0}
 .of-in{position:absolute;inset:0;transform-style:preserve-3d;transition:transform .75s cubic-bezier(.2,.8,.2,1)}.of-card.flipped .of-in{transform:rotateY(180deg)}
 .of-b,.of-f{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;border-radius:12px}.of-f{transform:rotateY(180deg)}.of-f .card.tcg{width:100%}
-.of-b{background:radial-gradient(circle at 50% 40%,#2c4a94,#10224d 60%,#0a1330);border:3px solid #e8c15a;box-shadow:0 14px 34px #000a,inset 0 0 0 5px #0a1330,inset 0 0 0 7px #e8c15a55;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;color:#e8c15a}
-.of-b span{font-size:clamp(50px,13vw,84px);filter:drop-shadow(0 0 14px #e8c15a88)}.of-b b{font-size:15px;letter-spacing:.3em;text-align:center;line-height:1.5}
+.of-b{background:#07406e center/100% 100%;box-shadow:0 14px 34px #000a}
 .of-new{position:absolute;left:-6px;top:30px;background:linear-gradient(90deg,#ff3d6b,#ff8a3d);color:#fff;font-weight:900;font-size:12px;letter-spacing:.08em;padding:5px 12px 5px 14px;border-radius:0 8px 8px 0;box-shadow:0 3px 10px #0008;z-index:9;animation:ofNew 1s ease-in-out infinite}@keyframes ofNew{50%{transform:scale(1.08)}}
 .of-dots{display:flex;gap:8px;z-index:12}.of-dots i{width:10px;height:10px;border-radius:50%;background:#ffffff33}.of-dots i.on{background:#ffd86b;box-shadow:0 0 10px #ffd86b}.of-dots i.cur{transform:scale(1.4);background:#fff}
 .of-sum{width:min(96vw,1000px);max-height:calc(100vh - 210px);overflow:auto;display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,150px));gap:12px;justify-content:center;padding:6px;z-index:12}
@@ -739,9 +738,29 @@ function cardTexture(c){
  return cardTexCache[key]=ctex(450,630,(x,w,h)=>drawCardFace(x,w,h,c));
 }
 let backTexC=null;
-function backTexture(){return backTexC||(backTexC=ctex(300,420,(x,w,h)=>{const g=x.createLinearGradient(0,0,w,h);g.addColorStop(0,"#1b2f63");g.addColorStop(1,"#0a1230");x.fillStyle=g;x.fillRect(0,0,w,h);x.strokeStyle="#e8c15a";x.lineWidth=10;x.strokeRect(8,8,w-16,h-16);x.lineWidth=2;x.strokeRect(22,22,w-44,h-44);
- x.strokeStyle="rgba(232,193,90,.25)";for(let i=-8;i<18;i++){x.beginPath();x.moveTo(i*30,22);x.lineTo(i*30+200,h-22);x.stroke()}
- x.fillStyle="#0a1230";x.beginPath();x.arc(w/2,h/2,70,0,7);x.fill();x.strokeStyle="#e8c15a";x.lineWidth=4;x.stroke();x.fillStyle="#e8c15a";x.font="80px serif";x.textAlign="center";x.textBaseline="middle";x.fillText("☠",w/2,h/2+4)}))}
+/* dos des cartes : l'océan (le même à l'ouverture des paquets et sur la table 3D) */
+function drawOcean(x,w,h){let r=7;const rnd2=()=>(r=(r*16807)%2147483647)/2147483647,hz=h*.34;
+ const grad=(y0,y1,stops)=>{const g=x.createLinearGradient(0,y0,0,y1);stops.forEach((c,i)=>g.addColorStop(i/(stops.length-1),c));return g};
+ x.fillStyle=grad(0,hz,["#1c4f9c","#4f9fd8","#bfe6f5","#ffe6b8"]);x.fillRect(0,0,w,hz);
+ const sun=x.createRadialGradient(w*.5,hz,0,w*.5,hz,w*.42);sun.addColorStop(0,"#fffdf0");sun.addColorStop(.16,"#ffe9a8");sun.addColorStop(1,"rgba(255,214,120,0)");x.fillStyle=sun;x.fillRect(0,0,w,hz);
+ x.fillStyle="rgba(255,255,255,.55)";for(const[cx,cy,s]of[[.2,.1,1],[.78,.16,.8],[.62,.07,.5]])for(let i=0;i<9;i++){x.beginPath();x.ellipse(w*cx+(rnd2()-.5)*w*.2*s,h*cy+(rnd2()-.5)*h*.025*s,w*(.03+rnd2()*.05)*s,h*.012*s,0,0,7);x.fill()}
+ x.fillStyle=grad(hz,h,["#7fd3e0","#1f9ac0","#0c6a9c","#07406e","#031c3a"]);x.fillRect(0,hz,w,h-hz);
+ /* reflet du soleil sur l'eau */
+ for(let i=0;i<150;i++){const k=rnd2(),y=hz+k*k*(h-hz)*.75,sp=w*(.04+k*.2),len=w*(.012+k*.06);x.fillStyle=`rgba(255,244,200,${.75-k*.55})`;x.fillRect(w*.5+(rnd2()-.5)*sp*2-len/2,y,len,1+k*3)}
+ /* vagues : de plus en plus grandes en se rapprochant */
+ for(let n=0;n<13;n++){const k=n/12,y=hz+6+Math.pow(k,1.5)*(h-hz),amp=1.5+k*k*17,len=w*(.09+k*.34),ph=rnd2()*len;
+  const path=()=>{x.beginPath();x.moveTo(-len+ph-len,y);for(let px=-len+ph-len;px<w+len;px+=len){x.quadraticCurveTo(px+len*.35,y-amp*.2,px+len*.62,y-amp);x.quadraticCurveTo(px+len*.72,y-amp*.15,px+len,y)}};
+  path();x.lineTo(w+len*2,y+amp*3+14);x.lineTo(-len*2,y+amp*3+14);x.closePath();
+  const g=x.createLinearGradient(0,y-amp,0,y+amp*2+10);g.addColorStop(0,`rgba(${90-k*80},${200-k*110},${220-k*80},.85)`);g.addColorStop(1,`rgba(${10},${70-k*50},${120-k*70},.15)`);x.fillStyle=g;x.fill();
+  path();x.strokeStyle=`rgba(235,252,255,${.35+k*.3})`;x.lineWidth=.8+k*2.2;x.stroke();
+  for(let i=0;i<k*70;i++){const px=rnd2()*w;x.fillStyle=`rgba(240,252,255,${.2+rnd2()*.5})`;x.beginPath();x.arc(px,y-amp*.3+rnd2()*amp*.9,.5+rnd2()*k*2.2,0,7);x.fill()}}
+}
+function drawCardBack(){const cv=document.createElement("canvas");cv.width=300;cv.height=420;const x=cv.getContext("2d"),w=300,h=420;drawOcean(x,w,h);
+ x.strokeStyle="#e8c15a";x.lineWidth=10;x.strokeRect(5,5,w-10,h-10);x.strokeStyle="rgba(255,236,170,.7)";x.lineWidth=2;x.strokeRect(16,16,w-32,h-32);
+ x.textAlign="center";x.textBaseline="middle";x.font="italic 900 27px Georgia,serif";x.lineWidth=5;x.strokeStyle="#04203c";x.strokeText("CART BOOSTED",w/2,h-40);x.fillStyle="#ffe29a";x.fillText("CART BOOSTED",w/2,h-40);return cv}
+let backURL="";
+function cardBackURL(){return backURL||(backURL=drawCardBack().toDataURL())}
+function backTexture(){return backTexC||(backTexC=ctex(300,420,(x,w,h)=>x.drawImage(drawCardBack(),0,0,w,h)))}
 function makeCard(c,faceUp){
  const g=new THREE.Group(),map=cardTexture(c);
  const face=new THREE.MeshStandardMaterial({map,emissiveMap:map,emissive:0xffffff,emissiveIntensity:0,roughness:.4,metalness:.12});
@@ -1714,7 +1733,7 @@ function ofRelease(){const t0=performance.now(),p0=OF.p;const f=()=>{if(OF.phase
 function ofRip(){if(OF.phase!=="pack")return;OF.phase="burst";const pk=$("ofPk"),r=pk.getBoundingClientRect();pk.style.setProperty("--p",1);sfx("rip");
  setTimeout(()=>{sfx("burst");$("ofFlash").classList.add("go");pk.classList.add("gone");ofSparks(r.left+r.width/2,r.top+r.height*.2,30,["#fff","#ffe9a0","#ffd86b"],220);$("openFx").classList.add("of-shake");setTimeout(()=>$("openFx").classList.remove("of-shake"),520)},260);
  setTimeout(ofCards,950)}
-function ofCardEl(c,isNew,k){const d=document.createElement("div");d.className="of-card enter";d.style.setProperty("--k",k);d.innerHTML=`<div class="of-in"><div class="of-b"><span>☠</span><b>CART<br>BOOSTED</b></div><div class="of-f">${cardHTML(c,true)}${isNew?'<span class="of-new">NOUVELLE !</span>':""}</div></div>`;d.onclick=e=>{e.stopPropagation();ofTap()};return d}
+function ofCardEl(c,isNew,k){const d=document.createElement("div");d.className="of-card enter";d.style.setProperty("--k",k);d.innerHTML=`<div class="of-in"><div class="of-b" style="background-image:url(${cardBackURL()})"></div><div class="of-f">${cardHTML(c,true)}${isNew?'<span class="of-new">NOUVELLE !</span>':""}</div></div>`;d.onclick=e=>{e.stopPropagation();ofTap()};return d}
 function ofCards(){const cur=OF.seq[OF.k];OF.phase="cards";OF.i=0;OF.cards=[...cur.cards];OF.news=[...cur.isNew];OF.bonusAdded=false;const st=$("ofStage");
  st.innerHTML=`<div class="of-msg" id="ofMsg">Touche la carte pour la retourner</div><div class="of-stack" id="ofStack"></div><div class="of-dots" id="ofDots"></div><div style="height:8px"></div>`;
  const stack=$("ofStack");OF.cards.forEach((c,i)=>stack.appendChild(ofCardEl(c,OF.news[i],i)));OF.els=[...stack.children];ofDots();
