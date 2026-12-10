@@ -12,7 +12,7 @@ import accounts, duel, store
 HERE = os.path.dirname(os.path.abspath(__file__))
 ADMIN_PASSWORD = os.environ.get("ADMIN_PASSWORD", "")
 STATIC = {"/": "Cart-Boosted.html", "/index.html": "Cart-Boosted.html", "/Cart-Boosted.html": "Cart-Boosted.html", "/manifest.webmanifest": "manifest.webmanifest",
-          "/sw.js": "sw.js", "/signed.json": "signed.json", "/cartes-perso.json": "cartes-perso.json", "/icon-192.png": "icon-192.png", "/icon-512.png": "icon-512.png"}
+          "/sw.js": "sw.js", "/three.min.js": "three.min.js", "/signed.json": "signed.json", "/cartes-perso.json": "cartes-perso.json", "/icon-192.png": "icon-192.png", "/icon-512.png": "icon-512.png"}
 TYPES = {".html": "text/html; charset=utf-8", ".js": "application/javascript", ".png": "image/png",
          ".webmanifest": "application/manifest+json", ".json": "application/json"}
 DATA_FILE = os.environ.get("DATA_FILE") or os.path.join(HERE, "published.json")  # éditions signées publiées (sauvegarde au mieux : le disque gratuit de Render est temporaire)
