@@ -12,3 +12,6 @@ a-envoyer-github/
 tests/
 .claude/
 season.json
+accounts.json
+accounts.json.tmp
+__pycache__/

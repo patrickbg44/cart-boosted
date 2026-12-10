@@ -1,2 +1,3 @@
 aiohttp>=3.9
 tzdata
+asyncpg>=0.29

@@ -7,6 +7,8 @@ from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 from aiohttp import web, WSMsgType
 
+import accounts, store
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 ADMIN_PASSWORD = os.environ.get("ADMIN_PASSWORD", "")
 STATIC = {"/": "Cart-Boosted.html", "/index.html": "Cart-Boosted.html", "/Cart-Boosted.html": "Cart-Boosted.html", "/manifest.webmanifest": "manifest.webmanifest",
@@ -29,7 +31,7 @@ IP_PIDS = {}     # ip -> {pid: dernier vu} : détecte les faux comptes en série
 ALERTS = []      # alertes affichées dans l'admin (garde les 200 dernières)
 ALERT_SEEN = {}  # (clé) -> heure : évite le spam d'alertes identiques
 MAX_BODY = 64 * 1024
-LIMITS = {"pull": (10, 60), "claim": (10, 60), "au_create": (10, 60), "bid": (40, 60), "enter": (20, 60), "cheat": (10, 60), "other": (90, 60)}
+LIMITS = {"pull": (10, 60), "claim": (10, 60), "au_create": (10, 60), "bid": (40, 60), "enter": (20, 60), "cheat": (10, 60), "register": (5, 3600), "auth": (10, 60), "sync": (40, 60), "other": (90, 60)}
 
 
 def client_ip(request):
@@ -125,6 +127,7 @@ def note_pid(request, pid):
 
 
 def save_published():
+    store.later("published", PUBLISHED)
     try:
         with open(DATA_FILE, "w", encoding="utf8") as f:
             json.dump(PUBLISHED, f)
@@ -165,6 +168,7 @@ async def api_season_set(request):
         s = {"n": clean_label(s.get("n"), 40), "e": clean_label(s.get("e"), 6), "t": clean_label(s.get("t"), 90),
              "c": c if re.fullmatch(r"#[0-9a-fA-F]{6}", c) else "#ffd86b", "skin": skin if re.fullmatch(r"[A-Za-z]{1,20}", skin) else ""}
     SEASON.update({"set": True, "season": s})
+    store.later("season", SEASON)
     try:
         with open(SEASON_FILE, "w", encoding="utf8") as f:
             json.dump(SEASON, f)
@@ -188,6 +192,7 @@ except Exception:
 
 
 def save_raffle():
+    store.later("raffle", RAFFLE)
     try:
         with open(RAFFLE_FILE, "w", encoding="utf8") as f:
             json.dump(RAFFLE, f)
@@ -355,6 +360,7 @@ except Exception:
 
 
 def save_auctions():
+    store.later("auctions", AU)
     try:
         with open(AUCTION_FILE, "w", encoding="utf8") as f:
             json.dump(AU, f)
@@ -725,7 +731,7 @@ async def images_file(request):
 
 
 async def health(request):
-    return web.json_response({"live": True, "players": len(PLAYERS), "published": len(PUBLISHED)}, headers={"Cache-Control": "no-store"})
+    return web.json_response({"live": True, "db": store.online(), "players": len(PLAYERS), "published": len(PUBLISHED)}, headers={"Cache-Control": "no-store"})
 
 
 CSP = ("default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; "
@@ -748,8 +754,37 @@ async def secure_headers(request, handler):
     return resp
 
 
+async def storage(app):
+    """Au démarrage : relit la base. À l'arrêt : écrit ce qui reste."""
+    await store.connect()
+    if store.online():
+        for key, target in (("published", PUBLISHED), ("raffle", RAFFLE), ("auctions", AU), ("season", SEASON)):
+            saved = await store.get(key)
+            if saved is None:
+                continue
+            if isinstance(target, list):
+                target[:] = saved
+            else:
+                target.clear()
+                target.update(saved)
+    task = asyncio.create_task(store.loop())
+    yield
+    task.cancel()
+    await store.close()
+
+
+@web.middleware
+async def small_bodies(request, handler):
+    """Seules les sauvegardes de partie ont le droit d'être grosses."""
+    if (request.content_length or 0) > MAX_BODY and request.path not in ("/api/account/save", "/api/account/register"):
+        return web.json_response({"error": "big"}, status=413)
+    return await handler(request)
+
+
 def make_app():
-    app = web.Application(middlewares=[secure_headers], client_max_size=MAX_BODY)
+    app = web.Application(middlewares=[secure_headers, small_bodies], client_max_size=2_200_000)
+    app.cleanup_ctx.append(storage)
+    accounts.setup(app, rate_ok, body, too_many, client_ip, add_alert)
     app.router.add_get("/ws", ws_handler)
     app.router.add_get("/healthz", health)
     app.router.add_post("/api/publish", api_publish)
