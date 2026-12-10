@@ -7,7 +7,7 @@ from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 from aiohttp import web, WSMsgType
 
-import accounts, store
+import accounts, duel, store
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ADMIN_PASSWORD = os.environ.get("ADMIN_PASSWORD", "")
@@ -31,7 +31,7 @@ IP_PIDS = {}     # ip -> {pid: dernier vu} : détecte les faux comptes en série
 ALERTS = []      # alertes affichées dans l'admin (garde les 200 dernières)
 ALERT_SEEN = {}  # (clé) -> heure : évite le spam d'alertes identiques
 MAX_BODY = 64 * 1024
-LIMITS = {"pull": (10, 60), "claim": (10, 60), "au_create": (10, 60), "bid": (40, 60), "enter": (20, 60), "cheat": (10, 60), "register": (5, 3600), "auth": (10, 60), "sync": (40, 60), "other": (90, 60)}
+LIMITS = {"pull": (10, 60), "claim": (10, 60), "au_create": (10, 60), "bid": (40, 60), "enter": (20, 60), "cheat": (10, 60), "register": (5, 3600), "auth": (10, 60), "sync": (40, 60), "duel": (30, 60), "other": (90, 60)}
 
 
 def client_ip(request):
@@ -785,6 +785,7 @@ def make_app():
     app = web.Application(middlewares=[secure_headers, small_bodies], client_max_size=2_200_000)
     app.cleanup_ctx.append(storage)
     accounts.setup(app, rate_ok, body, too_many, client_ip, add_alert)
+    duel.setup(app, rate_ok, client_ip)
     app.router.add_get("/ws", ws_handler)
     app.router.add_get("/healthz", health)
     app.router.add_post("/api/publish", api_publish)

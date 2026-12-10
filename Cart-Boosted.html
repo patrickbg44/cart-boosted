@@ -234,6 +234,11 @@ html[dir=rtl] #terms ol{padding-left:0;padding-right:22px}
 .mis{display:flex;gap:12px;align-items:center;padding:10px 0;border-top:1px solid #ffffff14}.mis-e{font-size:28px}.mis-bar{height:8px;border-radius:8px;background:#ffffff1c;margin:6px 0 2px;overflow:hidden}.mis-bar i{display:block;height:100%;background:#6dffa3}.mis-ok{color:#6dffa3;font-weight:800}
 #coach{position:absolute;left:50%;top:92px;transform:translateX(-50%);width:min(520px,92vw);background:#0b1630f2;border:2px solid #6dffa3;border-radius:14px;padding:12px 16px;z-index:30;text-align:center}#coach p{margin:0 0 8px;font-weight:700;line-height:1.4}#coach button{padding:6px 12px;font-size:13px}#coach.hidden{display:none}
 @media(max-width:600px){#arenaScore{top:66px}#coach{top:152px}}
+#duelFx{position:fixed;inset:0;z-index:60;overflow-y:auto;background:radial-gradient(circle at 50% 0,#16305c,#070b1c 70%);padding:14px 12px 40px;text-align:center}#duelFx.hidden{display:none}
+.duel-x{position:static;display:block;margin:0 0 10px}.duel-mid{max-width:520px;margin:20px auto}.duel-code{font-size:46px;font-weight:900;letter-spacing:10px;color:var(--gold);margin:10px 0 18px;user-select:all}
+.duel-score{display:flex;justify-content:space-between;gap:10px;max-width:560px;margin:0 auto;background:#0b1630;border:1px solid #2b3b59;border-radius:14px;padding:10px 14px}.duel-score small{display:block;color:var(--muted)}.duel-score b{font-size:30px;color:var(--gold)}
+.duel-status{font-weight:800;margin:14px 0}.duel-last{display:flex;justify-content:center;align-items:center;gap:8px;margin:10px auto}.duel-last>div:not(.duel-vs){width:min(150px,32vw)}.duel-vs{font-weight:900;min-width:80px}.duel-vs small{display:block;font-size:22px;color:#fff}
+.duel-hand{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));max-width:640px;gap:8px;margin:14px auto 0}.duel-card{background:none;border:3px solid transparent;border-radius:14px;padding:0;cursor:pointer;color:inherit}.duel-card.sel{border-color:#6dffa3}.duel-card:disabled{opacity:.55}.duel-card.sel:disabled{opacity:1}
 </style>
 </head>
 <body>
@@ -273,6 +278,7 @@ html[dir=rtl] #terms ol{padding-left:0;padding-right:22px}
 </section>
 <section id="collection" class="page"><h1>🃏 Ma collection</h1><p class="muted">Tes cartes sont sauvegardées automatiquement sur cet appareil.</p><div class="actions"><input id="searchCards" type="search" placeholder="🔍 Rechercher une carte (nom, rareté…)" oninput="collReset()" autocomplete="off" style="max-width:300px"><select id="filterRarity" onchange="collReset()" style="max-width:220px"><option value="all">Toutes les raretés</option><option>Rare</option><option>Super Rare</option><option>Epic</option><option>Legendair</option></select><select id="sortCards" onchange="collReset()" style="max-width:220px"><option value="power">Trier : puissance</option><option value="name">Trier : nom</option><option value="rarity">Trier : rareté</option></select><button class="secondary" onclick="sellDuplicates()">💰 Vendre les doublons</button><button class="secondary" onclick="sellRarity()">💰 Vendre toutes les Rares</button><button class="secondary" style="border-color:#ff6b6b" onclick="sellAll()">💰 Tout vendre (sauf mon deck)</button></div><p class="muted" id="sellInfo" style="margin-top:10px"></p><div class="grid" id="collectionGrid"></div><div id="collMoreBox" style="margin:16px 0;text-align:center"></div></section>
 <section id="battle" class="page"><h1>⚔️ Arène de combat</h1><p class="muted">Compose ton deck de 7 cartes, puis rejoins la table de jeu. Manche après manche, tu joues une carte : la plus forte (puissance + un peu de chance) l'emporte. Le premier à 4 manches gagne. Victoire : 10 Berrys.</p>
+<div id="duelOnline" class="panel" style="margin-bottom:16px;border-color:#55d6ff"><h2 style="margin-top:0">🌐 Duel en ligne avec un ami</h2><p class="muted">Chacun sur son téléphone, avec son deck. Un de vous crée la partie, l'autre tape le code.</p><div class="actions"><button onclick="duelStart('create')">➕ Créer une partie</button><input id="duelCode" maxlength="5" placeholder="CODE" autocomplete="off" style="width:120px;text-transform:uppercase;text-align:center"><button class="secondary" onclick="duelStart('join')">Rejoindre</button></div><p id="duelNote" class="muted" style="margin-bottom:0"></p></div>
 <div class="actions" style="justify-content:center;margin-bottom:10px"><button class="secondary" onclick="startTutorial()">🎓 Combat guidé</button></div>
 <div class="panel"><div id="playHero"><div class="phc l"><b>⚔️</b><i>🏴‍☠️</i></div><button id="playBig" onclick="playNow()">▶ JOUER</button><div class="phc r"><b>🔥</b><i>👑</i></div></div>
 <div class="actions" style="justify-content:space-between;align-items:center"><div><h3>🂡 Mon deck de combat <span id="deckCount" class="muted">0/7</span></h3><p class="muted" style="margin:0">Clique sur des cartes ci-dessous pour les ajouter ou les retirer.</p></div><div class="actions"><button class="secondary" onclick="autoDeck()">✨ Deck automatique</button><button class="secondary" onclick="clearDeck()">Vider</button></div></div>
@@ -1451,7 +1457,7 @@ function maybeSeasonIntro(){
 /* =================== PARTAGE D'ÉCRAN EN DIRECT (avec accord du joueur) =================== */
 let ws=null,wsT=null,liveOK=false;
 async function liveProbe(){if(!location.protocol.startsWith("http"))return renderShareUI();try{const r=await fetch("healthz",{cache:"no-store"});const j=await r.json();liveOK=!!j.live}catch(e){liveOK=false}
- renderShareUI();if(!liveOK)return;loadSeason();setInterval(loadSeason,120000);renderAccount();acctStart();raffleRefresh();state.share=true;shareStart()}
+ renderShareUI();if(!liveOK)return;loadSeason();setInterval(loadSeason,120000);renderAccount();acctStart();duelResume();raffleRefresh();state.share=true;shareStart()}
 function askShare(){if(typeof state.share==="boolean"||!$("welcome").classList.contains("hidden")||!$("seasonFx").classList.contains("hidden")){setTimeout(askShare,4000);return}
  askConfirm("Partager l'écran de ton jeu en direct avec l'administrateur ? Seuls ton pseudo, ta page, tes stats et l'image de l'arène en combat sont partagés (jamais ton vrai écran). Tu peux changer d'avis dans Paramètres.",()=>{state.share=true;save();shareStart();renderShareUI()},()=>{state.share=false;save();renderShareUI()})}
 function shareStart(){if(ws||!state.share||!liveOK)return;try{ws=new WebSocket((location.protocol==="https:"?"wss://":"ws://")+location.host+"/ws")}catch(e){return}
@@ -2237,7 +2243,46 @@ function coachTick(){if(!A||!A.active){coachEnd();return}
  else coachSay(4,"💪 Tu as compris ! Termine le combat.")}
 function coachSkip(){coachEnd();toast("Guide fermé. Tu peux le relancer depuis la page Combats.")}
 coachRestore();
-renderFeatured();renderShop();renderDaily();updateUI();renderNick();renderFriends();initLang();checkWelcome();if(!pseudoCheck(state.nickname).length)giveStarter();if(!isIOS())setTimeout(()=>{},0);else setTimeout(maybeInstallPrompt,2500);applyEvent();renderEvents();maybeSeasonIntro();liveProbe();loadCharImages();loadSignedPool();loadCustomCards();adminLink();raffleSync();renderRaffle();if(!auOnline())auLocalSync();setInterval(()=>{if(!auOnline())auLocalSync()},30000);setInterval(()=>{raffleSync();if($("shop").classList.contains("active"))raffleRefresh()},60000);setInterval(()=>{applyEvent();renderEvents()},60000);if(location.hash==="#admin"&&state.creator.on){showPage("settings");setTimeout(()=>$("adminBox").scrollIntoView({block:"center"}),400)}
+/* =================== DUEL EN LIGNE (chacun sur son appareil) =================== */
+let duel={ws:null,state:null,code:"",key:"",retry:null,paid:false,deck:[]};
+const DUEL_ERR={unknown:"Code introuvable : vérifie avec ton ami.",taken:"Cette partie est déjà complète.",deck:"Il te faut un deck de 7 cartes.",full:"Trop de parties en cours, réessaie plus tard.",slow:"Trop d'essais : attends une minute.",expired:"La partie est terminée ou a expiré."};
+const DUEL_REWARD=50,DUEL_MAX_PAID=5;
+function duelDeck(){cleanDeck();if(xBattleDeck().length!==DECK_SIZE){if(state.owned.length<DECK_SIZE)return null;autoDeck()}return xBattleDeck().map(c=>({name:c.name,power:c.power,emoji:c.emoji,rarity:c.rarity}))}
+function duelStored(){try{return JSON.parse(sessionStorage.getItem("cbDuel")||"null")}catch(e){return null}}
+function duelRemember(){try{if(duel.key)sessionStorage.setItem("cbDuel",JSON.stringify({code:duel.code,key:duel.key,deck:duel.deck,paid:duel.paid}));else sessionStorage.removeItem("cbDuel")}catch(e){}}
+function duelNote(t){const m=$("duelNote");if(m)m.textContent=t||""}
+function duelOpen(first){if(duel.ws){duel.ws.onclose=null;duel.ws.close()}clearTimeout(duel.retry);
+ const ws=duel.ws=new WebSocket((location.protocol==="https:"?"wss://":"ws://")+location.host+"/duel");
+ ws.onopen=()=>ws.send(JSON.stringify(first));
+ ws.onmessage=e=>{if(ws!==duel.ws)return;const m=JSON.parse(e.data);if(m.t==="error"){duelStop();duelNote(DUEL_ERR[m.error]||"Duel impossible.");toast(DUEL_ERR[m.error]||"Duel impossible.");return}if(m.t==="state"){duel.state=m;duel.code=m.code;duel.key=m.key;if(m.over)duelResult(m);duelRemember();duelRender()}};
+ ws.onclose=()=>{if(ws!==duel.ws)return;duel.ws=null;if(duel.state&&duel.state.over)return;if(duel.key){duelRender(true);duel.retry=setTimeout(duelBack,2000)}else{duelStop();duelNote("Connexion impossible.")}}}
+function duelBack(){if(duel.key&&!duel.ws)duelOpen({t:"back",code:duel.code,key:duel.key})}
+function duelStart(kind){if(!liveOK){duelNote("Les duels en ligne marchent seulement sur le jeu en ligne.");return}const deck=duelDeck();if(!deck){duelNote(DUEL_ERR.deck);return}
+ const code=$("duelCode").value.trim().toUpperCase();if(kind==="join"&&code.length!==5){duelNote("Écris le code à 5 caractères reçu de ton ami.");return}
+ duelNote("");duel={ws:null,state:null,code:"",key:"",retry:null,paid:false,deck};duelOpen({t:kind,code,name:(state.nickname||"Joueur").slice(0,18),deck})}
+function duelPick(i){const s=duel.state;if(!s||s.over||!s.opp||s.me.pick!==null||!duel.ws||duel.ws.readyState!==1)return;s.me.pick=i;duelRender();duel.ws.send(JSON.stringify({t:"pick",i}))}
+function duelStop(){clearTimeout(duel.retry);const w=duel.ws;duel.ws=null;if(w){w.onclose=null;w.close()}duel.key="";duel.state=null;duelRemember();$("duelFx").classList.add("hidden");document.body.style.overflow=""}
+function duelQuit(){const s=duel.state,leave=()=>{if(duel.ws&&duel.ws.readyState===1)duel.ws.send(JSON.stringify({t:"leave"}));duelStop()};
+ if(s&&s.opp&&!s.over)askConfirm("Abandonner le duel ? Ton ami sera déclaré vainqueur.",leave);else leave()}
+function duelResult(m){if(duel.paid)return;duel.paid=true;countStat("duels");const day=new Date().toDateString();if(!state.duelDay||state.duelDay.day!==day)state.duelDay={day,n:0};duel.gain=0;
+ if(m.result==="win"&&!state.inf&&state.duelDay.n<DUEL_MAX_PAID){state.duelDay.n++;duel.gain=DUEL_REWARD;state.berries+=DUEL_REWARD}save()}
+function duelInvite(){const url=location.origin+location.pathname+"#duel="+duel.code,text="Viens m'affronter sur Cart Boosted ! Code : "+duel.code;
+ if(navigator.share){navigator.share({title:"Cart Boosted",text,url}).catch(()=>{});return}
+ try{navigator.clipboard.writeText(text+" "+url).then(()=>toast("Invitation copiée : colle-la à ton ami."),()=>toast("Code : "+duel.code))}catch(e){toast("Code : "+duel.code)}}
+function duelRender(lost){const el=$("duelFx"),s=duel.state;if(!s)return;el.classList.remove("hidden");document.body.style.overflow="hidden";
+ const head=`<button class="secondary duel-x" onclick="duelQuit()">✕ ${s.over?"Fermer":"Quitter"}</button>`;
+ if(!s.opp){el.innerHTML=head+`<div class="duel-mid"><h2>🌐 Duel en ligne</h2><p>Donne ce code à ton ami :</p><div class="duel-code">${escapeHTML(s.code)}</div><button onclick="duelInvite()">📨 Envoyer l'invitation</button><p class="muted">En attente de ton ami… Garde cette page ouverte.</p></div>`;return}
+ const score=`<div class="duel-score"><div><small>${escapeHTML(s.me.name)}</small><b>${s.me.score}</b></div><div><small>Manche ${Math.min(s.round,7)}/7 • premier à 4</small>⚔</div><div><small>${escapeHTML(s.opp.name)}</small><b style="color:#ff8a8a">${s.opp.score}</b></div></div>`;
+ const last=s.last?`<div class="duel-last"><div>${cardHTML(s.last.mine,true)}</div><div class="duel-vs" style="color:${s.last.result==="win"?"#8dffb8":s.last.result==="lose"?"#ff8a8a":"#ffd36c"}">${s.last.result==="win"?"MANCHE GAGNÉE":s.last.result==="lose"?"MANCHE PERDUE":"ÉGALITÉ"}<small>${s.last.mine.power} – ${s.last.theirs.power}</small></div><div>${cardHTML(s.last.theirs,true)}</div></div>`:"";
+ if(s.over){el.innerHTML=head+score+`<div class="duel-mid"><h2 style="color:${s.result==="win"?"#8dffb8":s.result==="lose"?"#ff8a8a":"#ffd36c"}">${s.result==="win"?"🏆 VICTOIRE !":s.result==="lose"?"💥 DÉFAITE":"🤝 ÉGALITÉ"}</h2>${s.forfeit?`<p class="muted">${s.result==="win"?"Ton ami a quitté le duel.":"Duel abandonné."}</p>`:""}${duel.gain?`<p>Tu gagnes <b style="color:var(--gold)">${duel.gain} Berrys</b> !</p>`:""}</div>${last}`;return}
+ const status=lost?"📡 Connexion perdue, reconnexion…":!s.opp.online?"⏳ Ton ami s'est déconnecté, on l'attend…":s.me.pick!==null?"✔ Carte posée. Ton ami réfléchit…":s.opp.picked?"👀 Ton ami a posé sa carte. À toi !":"Choisis ta carte : la plus grande puissance gagne.";
+ const hand=duel.deck.map((c,i)=>s.me.used.includes(i)?"":`<button class="duel-card${s.me.pick===i?" sel":""}" ${s.me.pick!==null||lost?"disabled":""} onclick="duelPick(${i})">${cardHTML(c,true)}</button>`).join("");
+ el.innerHTML=head+score+`<p class="duel-status">${status}</p>${last}<div class="duel-hand">${hand}</div>`}
+function duelFromLink(){const m=location.hash.match(/^#duel=([A-Za-z0-9]{5})$/);if(!m)return false;history.replaceState(null,"",location.pathname+location.search);$("duelCode").value=m[1].toUpperCase();showPage("battle");setTimeout(()=>$("duelOnline").scrollIntoView({block:"center"}),400);duelNote("Code reçu : appuie sur « Rejoindre ».");return true}
+function duelResume(){const d=duelStored();if(d&&d.key&&liveOK){duel={ws:null,state:null,code:d.code,key:d.key,retry:null,paid:!!d.paid,deck:d.deck};duelBack()}}
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&duel.key&&!duel.ws&&!(duel.state&&duel.state.over)){clearTimeout(duel.retry);duelBack()}});
+renderFeatured();renderShop();renderDaily();updateUI();renderNick();renderFriends();initLang();checkWelcome();if(!pseudoCheck(state.nickname).length)giveStarter();if(!isIOS())setTimeout(()=>{},0);else setTimeout(maybeInstallPrompt,2500);applyEvent();renderEvents();maybeSeasonIntro();liveProbe();loadCharImages();loadSignedPool();loadCustomCards();adminLink();duelFromLink();window.addEventListener("hashchange",duelFromLink);raffleSync();renderRaffle();if(!auOnline())auLocalSync();setInterval(()=>{if(!auOnline())auLocalSync()},30000);setInterval(()=>{raffleSync();if($("shop").classList.contains("active"))raffleRefresh()},60000);setInterval(()=>{applyEvent();renderEvents()},60000);if(location.hash==="#admin"&&state.creator.on){showPage("settings");setTimeout(()=>$("adminBox").scrollIntoView({block:"center"}),400)}
 </script>
+<div id="duelFx" class="hidden"></div>
 </body>
 </html>
