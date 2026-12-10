@@ -15,3 +15,5 @@ season.json
 accounts.json
 accounts.json.tmp
 __pycache__/
+clubs.json
+clubs.json.tmp
