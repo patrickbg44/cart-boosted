@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><link rel="apple-touch-icon" href="icon-192.png">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><link rel="icon" type="image/png" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
 <title>Cart Boosted</title>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#080d1b">
@@ -11,7 +11,7 @@
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 20% 0%,#17284a 0,#080d1b 42%);color:var(--white);font-family:Inter,Segoe UI,Arial,sans-serif;min-height:100vh}
 .hidden{display:none!important}
 header{position:sticky;top:0;z-index:5;background:#080d1bef;border-bottom:1px solid #263653;backdrop-filter:blur(12px);padding:14px 4%;display:flex;align-items:center;justify-content:space-between;gap:12px}
-.logo{font-weight:1000;letter-spacing:1px;font-size:22px}.logo span{color:var(--gold)}.wallet{background:#18243d;border:1px solid #3c4e70;padding:10px 15px;border-radius:14px;font-weight:800;color:var(--gold)}
+.logo{display:flex;align-items:center;gap:9px;font:italic 900 25px/1 Impact,'Arial Black',sans-serif;letter-spacing:1px;white-space:nowrap}.logo img{width:42px;height:42px;border-radius:11px;box-shadow:0 0 0 2px #ffc633,0 4px 12px #000a;pointer-events:none}.logo b{font-weight:400;text-shadow:0 3px 0 #0006}.logo span{color:var(--gold)}@media(max-width:420px){.logo{font-size:20px;gap:7px}.logo img{width:36px;height:36px}}.wallet{background:#18243d;border:1px solid #3c4e70;padding:10px 15px;border-radius:14px;font-weight:800;color:var(--gold)}
 nav{display:flex;gap:8px;flex-wrap:wrap;padding:14px 4%;max-width:1400px;margin:auto}
 button{border:0;border-radius:11px;padding:11px 15px;font-weight:800;cursor:pointer;color:#08101f;background:var(--gold);transition:.18s}button:hover{transform:translateY(-2px);filter:brightness(1.08)}button:disabled{opacity:.4;cursor:not-allowed;transform:none}
 nav button{background:#18243d;color:#dce7ff;border:1px solid #2c3c5d}nav button.active{background:var(--gold);color:#101827;border-color:var(--gold)}
@@ -330,7 +330,7 @@ html[dir=rtl] #terms ol{padding-left:0;padding-right:22px}
 </style>
 </head>
 <body>
-<header><div class="logo">☠ CART <span>BOOSTED</span></div><div style="display:flex;align-items:center"><button class="wallet" id="troChip" title="Voie des trophées" onclick="showPage('trophies')">🏆 <span id="troCount">0</span></button><div class="wallet" title="Indice 2/4 : AMA"><i class="bill"></i> <span id="berryCount">100</span> Berrys</div></div></header>
+<header><div class="logo"><img src="icon-192.png" alt=""><b>CART <span>BOOSTED</span></b></div><div style="display:flex;align-items:center"><button class="wallet" id="troChip" title="Voie des trophées" onclick="showPage('trophies')">🏆 <span id="troCount">0</span></button><div class="wallet" title="Indice 2/4 : AMA"><i class="bill"></i> <span id="berryCount">100</span> Berrys</div></div></header>
 <nav>
 <button class="active" data-page="home">Accueil</button><button data-page="shop">🎁 Boutique</button><button data-page="collection">🃏 Collection</button><button data-page="battle">⚔️ Combats</button><button data-page="pass">🎟️ Passe de combat</button><button data-page="extras">✨ Extras</button><button data-page="trophies">🏆 Trophées</button><button data-page="club">🛡️ Clubs</button><button data-page="settings">⚙️ Paramètres</button>
 </nav>
