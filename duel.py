@@ -31,7 +31,7 @@ def _deck(v):
             return None
         out.append({"name": _text(c.get("name"), 60), "emoji": _text(c.get("emoji"), 8) or "⭐",
                     "rarity": c.get("rarity") if c.get("rarity") in RARITIES else "Rare",
-                    "power": max(1, min(100, int(c["power"])))})
+                    "power": max(1, min(120, int(c["power"])))})
     return out
 
 
