@@ -2742,9 +2742,9 @@ function mSay(k){const t={cheer:["🎉 Bravo !","m-cheer"],big:["💥 QUEL COUP 
 function mEnd(won){mSet(won?"cheer":"oh",won?"🏆 On a gagné !!":"😿 La prochaine fois…",5000)}
 function mTick(){const ar=$("arena");if(!ar||ar.classList.contains("hidden")||!A){return}const idle=Date.now()-mLast>(window.__mIdle||15000);if(idle&&mState==="idle"&&!A.over&&!A.busy)mSet("sleep","z z z…");else if(!idle&&mState==="sleep")mSet("idle","")}
 /* ---------- rendu des onglets ---------- */
-const X_TABS=[["tower","🗼 Tour infinie"],["fac","⚔️ Factions"],["bounty","🎯 Primes"],["spec","📺 Spectateur"],["fossil","🦴 Fossiles"],["shops","🛍️ Boutiques spéciales"],["bank","🏦 Banque & gage"],["grade","🔍 Gradation & troc"],["decks","🃏 Location de decks"],["prest","👑 Rachat"],["vit","🏆 Vitrine & éditions"],["masc","🐾 Mascotte"]];
+const X_TABS=[["tower","🗼 Tour infinie"],["fac","⚔️ Factions"],["bounty","🎯 Primes"],["spec","📺 Spectateur"],["fossil","🦴 Fossiles"],["shops","🛍️ Boutiques spéciales"],["bank","🏦 Banque & gage"],["grade","🔍 Gradation & troc"],["decks","🃏 Location de decks"],["prest","👑 Rachat"],["vit","🏆 Vitrine & éditions"]];
 function xTab(t){X.tab=t;xRender()}
-function xRender(){xStreakTick();xBetsResolve();$("xTabs").innerHTML=X_TABS.map(t=>`<button class="${X.tab===t[0]?"":"secondary"}" onclick="xTab('${t[0]}')">${t[1]}</button>`).join("");const f={tower:xTower,fac:xFac,bounty:xBounty,spec:xSpec,fossil:xFossil,shops:xShops,bank:xBank,grade:xGrade,decks:xDecks,prest:xPrest,vit:xVit,masc:xMasc}[X.tab]||xTower;$("xBody").innerHTML=f()}
+function xRender(){if(X.tab==="masc")X.tab="tower";xStreakTick();xBetsResolve();$("xTabs").innerHTML=X_TABS.map(t=>`<button class="${X.tab===t[0]?"":"secondary"}" onclick="xTab('${t[0]}')">${t[1]}</button>`).join("");const f={tower:xTower,fac:xFac,bounty:xBounty,spec:xSpec,fossil:xFossil,shops:xShops,bank:xBank,grade:xGrade,decks:xDecks,prest:xPrest,vit:xVit}[X.tab]||xTower;$("xBody").innerHTML=f()}
 /* TOUR */
 function xTowerNF(){const f=X.tower.floor;return {kind:"tower",floor:f,cheat:Math.round(f*2.5),avg:Math.round(f*1.2),name:"🗼 Gardien de l'étage "+f}}
 function xTowerReward(f){return Math.min(10,f)*100}
@@ -2826,8 +2826,6 @@ function xVit(){const ts=X.ticket,now=X_NOW();if(ts.holder==="me"&&now>=ts.until
 function xIngot(){if(X.got.ingot){toast("Tu as déjà un lingot.");return}if(state.inf||!xBuy(250000))return;X.got.ingot=1;const v=xGive("ingot",{name:"Lingot d'Or",emoji:"🥇",badge:"24 CARATS",sub:"Relief en feuille d'or"});xSave();xModal("🥇 Lingot d'Or !",[],[v]);xRender()}
 function xTicketBuy(){const t=X.ticket;if(t.holder==="me")return;if(!xBuy(t.price))return;t.holder="me";t.until=X_NOW()+X_D;X.vit=X.vit.filter(v=>v.kind!=="ticket");const v=xGive("ticket",{name:"Ticket d'Or",emoji:"🎫",badge:"UNIQUE",sub:"VIP 24 h",serial:1,total:1});xSave();xModal("🎫 Ticket d'Or",[],[v],"<p>Accès VIP : boosters à −25 % pendant 24 h !</p>");xRender()}
 function xTicketLoss(){const t=X.ticket,pay=Math.round(t.price*1.2);state.berries+=pay;t.holder=X_TOP[xh("tk"+t.until)%X_TOP.length];t.price=pay;X.vit=X.vit.filter(v=>v.kind!=="ticket");xSave();toast("🎫 Ton Ticket d'Or a été racheté : +"+pay+" Berrys")}
-/* MASCOTTE */
-function xMasc(){return xBox("🐾 Mascottes de plateau",`<p class="muted">Ta mascotte apparaît sur le côté de l'écran en combat : elle réagit aux gros coups, célèbre tes victoires, s'inquiète quand tu perds et <b>s'endort</b> si tu réfléchis trop longtemps.</p><div class="actions">${Object.entries(MASC).map(([k,v])=>`<button class="${X.mascot===k?"":"secondary"}" onclick="X.mascot='${k}';xSave();xRender()">${v[0]} ${v[1]}</button>`).join("")}</div>`)}
 /* code secret */
 function secretSubmit(){const v=$("secretIn").value.toUpperCase().replace(/[^A-Z0-9]/g,"");if(v!=="NAKAMA2026"){toast("Code inconnu… cherche encore les 4 indices cachés !");return}if(X.secret){toast("Booster secret déjà récupéré.");return}X.secret=true;xPack("🔑 Booster Secret !",[0,1,2,3,4].map(i=>xCopy(xPickCard([0,0,40,60]),i)))}
 let logoN=0;document.querySelector(".logo").addEventListener("click",()=>{logoN++;if(logoN===5){toast("🕵️ Indice 3/4 : 20");logoN=0}});
@@ -2988,7 +2986,7 @@ function renderBoutique(){
  if($("shop").classList.contains("active"))bqPreview(cur.view)}
 function bqShow(c){bqCat=c;renderBoutique();if(c==="auction"){auRefresh();auPollStart()}$("bqMid").scrollTop=0;$("bqInfo").scrollTop=0}
 function bqPick(id){bqSel[bqCat]=bqCat==="boosters"&&id!=="ghost"?Number(id):id;renderBoutique();$("bqInfo").scrollTop=0}
-function bqMascot(k){X.mascot=k;xSave();renderBoutique()}
+function bqMascot(k){X.mascot=k;xSave();mSet("idle","");renderBoutique()}
 /* aperçu : monstres, armes et potions en vraie 3D ; boosters et mascottes tournent aussi */
 let softC=null;
 function softTex(){if(!softC){const c=document.createElement("canvas");c.width=c.height=64;const x=c.getContext("2d"),g=x.createRadialGradient(32,32,0,32,32,32);g.addColorStop(0,"#fff");g.addColorStop(.4,"rgba(255,255,255,.6)");g.addColorStop(1,"rgba(255,255,255,0)");x.fillStyle=g;x.fillRect(0,0,64,64);softC=new THREE.CanvasTexture(c)}return softC}
