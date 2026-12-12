@@ -161,6 +161,56 @@ def clean_label(v, n):
     return "".join(ch for ch in str(v or "") if ch.isprintable() and ch not in "<>&`\x22\x27").strip()[:n]
 
 
+# ---- Cadeaux du calendrier de Noël choisis par l'administrateur ----
+XMAS_FILE = os.environ.get("XMAS_FILE") or os.path.join(HERE, "noel.json")
+XMAS = {"set": False, "gifts": {}}  # set=False : le serveur ne sait rien (le jeu de l'admin renvoie alors ses cadeaux)
+try:
+    with open(XMAS_FILE, encoding="utf8") as _f:
+        XMAS = json.load(_f)
+except Exception:
+    XMAS = {"set": False, "gifts": {}}
+
+
+def clean_gifts(raw):
+    out = {}
+    if not isinstance(raw, dict):
+        return out
+    for day, g in raw.items():
+        if not (isinstance(day, str) and day.isdigit() and 1 <= int(day) <= 25 and isinstance(g, dict)):
+            continue
+        t, val, n = g.get("t"), g.get("v"), g.get("n")
+        num = isinstance(val, int) and not isinstance(val, bool)
+        if t == "berry" and num and 1 <= val <= 100000:
+            out[day] = {"t": t, "v": val}
+        elif t == "potion" and val in ("force", "chance", "poison") and isinstance(n, int) and 1 <= n <= 99:
+            out[day] = {"t": t, "v": val, "n": n}
+        elif t == "pack" and num and 0 <= val < 50:
+            out[day] = {"t": t, "v": val}
+        elif t == "card" and num and 0 <= val < 5000:
+            out[day] = {"t": t, "v": val}
+    return out
+
+
+async def api_xmas(request):
+    return web.json_response(XMAS, headers={"Cache-Control": "no-store"})
+
+
+async def api_xmas_set(request):
+    data = await body(request)
+    if data is None:
+        return web.json_response({"error": "json"}, status=400)
+    if not admin_ok(data.get("pw", ""), request):
+        return await denied(request)
+    XMAS.update({"set": True, "gifts": clean_gifts(data.get("gifts"))})
+    store.later("xmas", XMAS)
+    try:
+        with open(XMAS_FILE, "w", encoding="utf8") as f:
+            json.dump(XMAS, f)
+    except Exception:
+        pass
+    return web.json_response(XMAS)
+
+
 async def api_season(request):
     return web.json_response(SEASON, headers={"Cache-Control": "no-store"})
 
@@ -767,7 +817,7 @@ async def storage(app):
     """Au démarrage : relit la base. À l'arrêt : écrit ce qui reste."""
     await store.connect()
     if store.online():
-        for key, target in (("published", PUBLISHED), ("raffle", RAFFLE), ("auctions", AU), ("season", SEASON)):
+        for key, target in (("published", PUBLISHED), ("raffle", RAFFLE), ("auctions", AU), ("season", SEASON), ("xmas", XMAS)):
             saved = await store.get(key)
             if saved is None:
                 continue
@@ -801,6 +851,8 @@ def make_app():
     app.router.add_post("/api/publish", api_publish)
     app.router.add_get("/api/season", api_season)
     app.router.add_post("/api/season", api_season_set)
+    app.router.add_get("/api/xmas", api_xmas)
+    app.router.add_post("/api/xmas", api_xmas_set)
     app.router.add_get("/api/published", api_published)
     app.router.add_post("/api/claim", api_claim)
     app.router.add_post("/api/pull", api_pull)
