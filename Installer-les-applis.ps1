@@ -8,9 +8,9 @@ $desk = [Environment]::GetFolderPath("Desktop")
 $sh = New-Object -ComObject WScript.Shell
 function Make($name, $target, $icon) {
   $l = $sh.CreateShortcut((Join-Path $desk "$name.lnk"))
-  $l.TargetPath = $chrome; $l.Arguments = "--app=$target"
-  if (Test-Path $icon) { $l.IconLocation = $icon }
+  $l.TargetPath = $chrome; $l.Arguments = "--app=`"$target`""
+  if ($icon -and (Test-Path $icon)) { $l.IconLocation = $icon }
   $l.Save(); Write-Host "Cree : $name"
 }
 Make "Cart Boosted (joueur)" $site (Join-Path $PSScriptRoot "icon-192.png")
-if (Test-Path $admin) { Make "Cart Boosted (ADMIN)" ("file:///" + ($admin -replace '\','/')) "" } else { Write-Host "prive\admin.html introuvable." }
+if (Test-Path $admin) { Make "Cart Boosted (ADMIN)" ("file:///" + ($admin -replace '\\','/')) "" } else { Write-Host "prive\admin.html introuvable." }
