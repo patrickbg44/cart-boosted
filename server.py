@@ -806,10 +806,13 @@ async def secure_headers(request, handler):
         resp = e
     h = resp.headers
     h.setdefault("X-Content-Type-Options", "nosniff")
-    h.setdefault("X-Frame-Options", "DENY")
+    # GameHub (et lui seul) peut afficher la page du jeu dans sa fenêtre ; tout le reste reste interdit
+    in_hub = request.path in ("/", "/Cart-Boosted.html")
+    if not in_hub:
+        h.setdefault("X-Frame-Options", "DENY")
     h.setdefault("Referrer-Policy", "no-referrer")
     h.setdefault("Permissions-Policy", "camera=(), microphone=(), geolocation=(), payment=()")
-    h.setdefault("Content-Security-Policy", CSP)
+    h.setdefault("Content-Security-Policy", CSP.replace("frame-ancestors 'none'", "frame-ancestors https://mon-gamehub.onrender.com") if in_hub else CSP)
     return resp
 
 
