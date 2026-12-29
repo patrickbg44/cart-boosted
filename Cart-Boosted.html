@@ -1759,7 +1759,7 @@ function renderPotionBar(){const b=$("potionBar");if(!b)return;if(!A||!A.monster
 const IDLE_HINT="Clique une carte potion (à droite) si tu veux, puis pose ton monstre sur le bracelet. L'arme s'ajoute juste après !";
 function usePotion(k){if(!A||A.busy||A.over||A.prep)return;if(A.potion===k)A.potion=null;else if(A.inv1.potions[k]>0)A.potion=k;updateSlots();renderPotionBar();hint(A.potion?(POTIONS[A.potion]||SUPPORTS[A.potion]).n+" posée sur le bracelet. "+(A.team?"Pose ton monstre pour l'utiliser, ou envoie-la à ton allié.":"Pose maintenant ton monstre !"):(A.team?T2_HINT:IDLE_HINT))}
 function useWeapon(k){if(!A||A.over||!(A.prep||!A.busy))return;const nw=A.weapon===k?null:(A.inv1.weapons[k]?k:A.weapon);A.weapon=nw;updateSlots();if(A.prep&&A.pm)equipWeapon(A.pm,nw);renderPotionBar()}
-function prepPhase(){return new Promise(res=>{A.prep=true;A.prepRes=res;let n=20;renderPotionBar();hint("Ton monstre est invoqué : ajoute une arme (facultatif), puis COMBATTRE !");const iv=setInterval(()=>{if(!A.prep||!A.active){clearInterval(iv);return}n--;const b=$("fightGo");if(b)b.textContent="⚔ COMBATTRE ("+n+")";if(n<=0)endPrep()},1000)})}
+function prepPhase(){return new Promise(res=>{A.prep=true;A.prepRes=res;let n=20;renderPotionBar();hint("Ton monstre est invoqué : ajoute une arme (facultatif), puis COMBATTRE !");const iv=setInterval(()=>{if(!A.prep||!A.active){clearInterval(iv);return}if(window.gmPaused)return;n--;const b=$("fightGo");if(b)b.textContent="⚔ COMBATTRE ("+n+")";if(n<=0)endPrep()},1000)})}
 function endPrep(){if(!A||!A.prep)return;A.prep=false;const r=A.prepRes;A.prepRes=null;renderPotionBar();hint("");if(r)r()}
 /* ----- duel entre amis : tour du 2e joueur (même appareil) ----- */
 function askFriendTurn(){
@@ -3425,5 +3425,33 @@ function giftShow(n,card){const o=document.createElement("div");o.id="giftBox";o
 setTimeout(giftAll,1500);setInterval(giftAll,30000);
 </script>
 <div id="duelFx" class="hidden"></div>
+<script>
+/* Pause : Échap au clavier, Y à la manette. Et les victoires partent au classement de GameHub. */
+(()=>{
+let box=null,held=true,lockUntil=0;
+const open=id=>{const e=document.getElementById(id);return !!e&&!e.classList.contains("hidden")&&e.getClientRects().length>0};
+function toggle(){
+ if(box){box.remove();box=null;window.gmPaused=false;return}
+ box=document.createElement("div");window.gmPaused=true;
+ box.style.cssText="position:fixed;inset:0;z-index:2147483646;display:flex;flex-direction:column;gap:16px;align-items:center;justify-content:center;background:rgba(5,8,18,.82);color:#fff;font:900 34px system-ui,sans-serif";
+ const go=document.createElement("button");go.textContent="▶ Reprendre";go.onclick=toggle;
+ box.append("PAUSE",go);document.body.append(box);go.focus();
+}
+/* Échap ferme d'abord les animations (boosters, saison) */
+window.addEventListener("keydown",e=>{
+ if(e.key==="Escape"&&!e.repeat&&(box||!(open("openFx")||open("seasonFx")))){e.preventDefault();e.stopImmediatePropagation();toggle();return}
+ if(box&&e.key!=="Enter"&&e.key!==" ")e.stopImmediatePropagation();
+},true);
+(function pad(){
+ requestAnimationFrame(pad);
+ const p=navigator.getGamepads&&[...navigator.getGamepads()].find(p=>p&&p.connected);
+ if(!p)return;
+ const y=!!(p.buttons[3]&&p.buttons[3].pressed),a=!!(p.buttons[0]&&p.buttons[0].pressed);
+ if(y&&!held)toggle();else if(a&&box&&performance.now()>lockUntil){toggle();lockUntil=performance.now()+400}
+ held=y;
+})();
+if(window.parent!==window)setInterval(()=>{try{if(state.wins>0)window.parent.postMessage({gamehubRecord:state.wins,game:"cart-boosted"},"*")}catch(e){}},3000);
+})();
+</script>
 </body>
 </html>
